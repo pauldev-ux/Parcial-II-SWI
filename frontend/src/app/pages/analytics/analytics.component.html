@@ -1,0 +1,138 @@
+<div class="analytics-page">
+  <div class="analytics-header">
+    <div>
+      <span class="eyebrow">ANALYTICS</span>
+      <h1>Consulta de Flujo de Trámite</h1>
+      <p>
+        Selecciona un trámite y el sistema dibujará automáticamente su ruta real
+        por departamentos.
+      </p>
+    </div>
+  </div>
+
+  <div class="toolbar-card">
+    <div class="toolbar-grid">
+      <div class="field">
+        <label for="tramiteSelect">Seleccionar trámite</label>
+        <select
+          id="tramiteSelect"
+          name="tramiteSelect"
+          [(ngModel)]="referenciaSeleccionada"
+          (change)="onSeleccionRapidaChange()"
+        >
+          <option value="">— Elige un trámite —</option>
+          <option
+            *ngFor="let tramite of tramitesDisponibles; trackBy: trackByReferencia"
+            [value]="tramite.referencia"
+          >
+            {{ tramite.referencia }} - {{ tramite.cliente }}
+          </option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="referenciaInput">Buscar por referencia</label>
+        <div class="search-row">
+          <input
+            id="referenciaInput"
+            name="referenciaInput"
+            type="text"
+            [(ngModel)]="referenciaBusqueda"
+            placeholder="Ej. codigo 1"
+            (keyup.enter)="buscarTramite()"
+          />
+          <button type="button" class="primary-btn" (click)="buscarTramite()">
+            {{ cargando ? 'Buscando...' : 'Consultar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="error" class="error-box">
+      {{ error }}
+    </div>
+  </div>
+
+  <ng-container *ngIf="tramiteActual as tramite">
+    <div class="summary-card">
+      <div class="summary-head">
+        <div>
+          <span class="eyebrow">TRÁMITE SELECCIONADO</span>
+          <h2>{{ tramite.referencia }}</h2>
+        </div>
+
+        <div class="summary-badges">
+          <span class="badge" [ngClass]="obtenerClaseEstado(tramite.estado)">
+            {{ obtenerEstadoBadge(tramite.estado) }}
+          </span>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-item">
+          <span class="label">Asunto</span>
+          <strong>{{ tramite.asunto }}</strong>
+        </div>
+
+        <div class="summary-item">
+          <span class="label">Solicitante</span>
+          <strong>{{ tramite.cliente }}</strong>
+        </div>
+
+        <div class="summary-item">
+          <span class="label">Departamento actual</span>
+          <strong>{{ tramite.departamento || 'Sin asignar' }}</strong>
+        </div>
+
+        <div class="summary-item">
+          <span class="label">Siguiente departamento</span>
+          <strong>{{ siguienteDepartamento }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="diagram-card">
+      <div class="diagram-title-row">
+        <div>
+          <span class="eyebrow">DIAGRAMA AUTOMÁTICO</span>
+          <h2>Flujo del trámite</h2>
+          <p>
+            Se muestran solo las direcciones por las que pasa este trámite.
+          </p>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item">
+            <i class="legend-dot dot-green"></i> Completado
+          </span>
+          <span class="legend-item">
+            <i class="legend-dot dot-blue"></i> Actual
+          </span>
+          <span class="legend-item">
+            <i class="legend-dot dot-gray"></i> Pendiente
+          </span>
+          <span class="legend-item">
+            <i class="legend-dot dot-yellow"></i> Observado
+          </span>
+          <span class="legend-item">
+            <i class="legend-dot dot-red"></i> Rechazado
+          </span>
+        </div>
+      </div>
+
+      <div class="canvas-shell">
+        <canvas
+          #diagramCanvas
+          (mousedown)="onMouseDown($event)"
+          (mousemove)="onMouseMove($event)"
+          (mouseup)="onMouseUp()"
+          (mouseleave)="onMouseLeave()"
+        ></canvas>
+      </div>
+    </div>
+  </ng-container>
+
+  <div *ngIf="!tramiteActual && !cargando" class="empty-card">
+    Selecciona un trámite para ver su diagrama.
+  </div>
+</div>

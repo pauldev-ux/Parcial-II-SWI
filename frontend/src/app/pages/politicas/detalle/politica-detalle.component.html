@@ -1,0 +1,114 @@
+<div class="detalle-container">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>{{ politica?.nombre || 'Política' }}</h1>
+      <p class="subtitle">{{ politica?.descripcion }}</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="volver()">← Volver</button>
+      <button class="btn btn-primary" (click)="editar()">✏️ Editar diagrama</button>
+    </div>
+  </div>
+
+  <div class="alert alert-error" *ngIf="error">{{ error }}</div>
+  <div class="loading" *ngIf="cargando">Cargando...</div>
+
+  <div *ngIf="!cargando && politica">
+    <!-- Diagrama (solo lectura) -->
+    <div class="card">
+      <h3>Diagrama de actividades</h3>
+      <svg class="diagram-readonly" viewBox="0 0 1100 640">
+        <defs>
+          <marker id="arrow-ro" markerWidth="10" markerHeight="10" refX="9" refY="3"
+                  orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#5a6b7b" />
+          </marker>
+        </defs>
+
+        <g *ngFor="let c of conexiones; trackBy: trackByConexion">
+          <line
+            class="conexion-linea"
+            [class.condicional]="c.tipo === 'condicional'"
+            [attr.x1]="cx(nodoPorId(c.nodo_origen))"
+            [attr.y1]="cy(nodoPorId(c.nodo_origen))"
+            [attr.x2]="cx(nodoPorId(c.nodo_destino))"
+            [attr.y2]="cy(nodoPorId(c.nodo_destino))"
+            marker-end="url(#arrow-ro)"
+          ></line>
+          <text *ngIf="c.condicion" class="conexion-texto"
+                [attr.x]="etqX(c)" [attr.y]="etqY(c)">[{{ c.condicion }}]</text>
+        </g>
+
+        <g *ngFor="let n of nodos; trackBy: trackByNodo">
+          <circle *ngIf="n.tipo_nodo === 'inicio'" [attr.cx]="n.x" [attr.cy]="n.y" r="22" class="nodo-inicio" />
+          <g *ngIf="n.tipo_nodo === 'fin'">
+            <circle [attr.cx]="n.x" [attr.cy]="n.y" r="22" class="nodo-fin-ext" />
+            <circle [attr.cx]="n.x" [attr.cy]="n.y" r="12" class="nodo-fin-int" />
+          </g>
+          <rect *ngIf="n.tipo_nodo === 'actividad'" [attr.x]="n.x - 80" [attr.y]="n.y - 32"
+                width="160" height="64" rx="12" class="nodo-actividad" />
+          <polygon *ngIf="n.tipo_nodo === 'decision'"
+                   [attr.points]="(n.x) + ',' + (n.y - 42) + ' ' + (n.x + 60) + ',' + (n.y) + ' ' + (n.x) + ',' + (n.y + 42) + ' ' + (n.x - 60) + ',' + (n.y)"
+                   class="nodo-decision" />
+          <text [attr.x]="n.x" [attr.y]="n.y + 4" class="nodo-texto">
+            {{ n.nombre.length > 20 ? (n.nombre | slice:0:20) + '…' : n.nombre }}
+          </text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Ejecución de actividades -->
+    <div class="card">
+      <h3>Ejecutar actividades</h3>
+      <p class="hint">Selecciona una actividad para completar su formulario asociado.</p>
+
+      <div class="actividades-lista">
+        <div class="actividad-item" *ngFor="let a of actividades">
+          <div class="actividad-info">
+            <strong>{{ a.nombre }}</strong>
+            <span class="actividad-dep" *ngIf="a.departamento">🏢 {{ a.departamento }}</span>
+            <span class="badge-form" *ngIf="a.formulario_id">📋 con formulario</span>
+            <span class="badge-noform" *ngIf="!a.formulario_id">sin formulario</span>
+          </div>
+          <button class="btn btn-sm btn-primary"
+                  [disabled]="!a.formulario_id"
+                  (click)="ejecutar(a)">
+            ▶ Ejecutar
+          </button>
+        </div>
+        <div class="vacio" *ngIf="actividades.length === 0">
+          Esta política no tiene actividades.
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel de ejecución del formulario -->
+    <div class="card exec-card" *ngIf="nodoEnEjecucion">
+      <div class="exec-head">
+        <h3>Formulario: {{ nodoEnEjecucion.nombre }}</h3>
+        <button class="icon-close" (click)="cerrarEjecucion()">✕</button>
+      </div>
+
+      <div class="loading" *ngIf="cargandoFormulario">Cargando formulario...</div>
+
+      <app-form-renderer
+        *ngIf="formularioActivo && !cargandoFormulario"
+        [componentes]="formularioActivo.componentes"
+        [soloLectura]="false"
+        textoEnviar="Completar actividad"
+        [asistenciaIA]="true"
+        [actividad]="contextoActividad()"
+        [reglas]="reglasActividad()"
+        [formularioNombre]="formularioActivo.nombre"
+        [politicaId]="politicaId"
+        [nodoId]="nodoEnEjecucion.id"
+        (enviar)="onEnviarFormulario($event)"
+      ></app-form-renderer>
+
+      <div class="captura" *ngIf="datosCapturados">
+        <h4>✓ Datos capturados</h4>
+        <pre>{{ datosCapturados | json }}</pre>
+      </div>
+    </div>
+  </div>
+</div>

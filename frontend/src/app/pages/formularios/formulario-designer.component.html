@@ -1,0 +1,135 @@
+<div class="designer-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>{{ formularioId ? 'Editar Formulario' : 'Nuevo Formulario' }}</h1>
+      <p class="subtitle">Diseña un formulario dinámico arrastrando componentes</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="volver()">← Volver</button>
+      <button class="btn btn-primary" (click)="guardar()" [disabled]="guardando">
+        {{ guardando ? 'Guardando...' : '💾 Guardar formulario' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="alert alert-error" *ngIf="error">{{ error }}</div>
+  <div class="alert alert-success" *ngIf="exito">{{ exito }}</div>
+
+  <!-- Metadatos -->
+  <div class="card meta-card">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nombre del formulario *</label>
+        <input type="text" [(ngModel)]="nombre" placeholder="Ej. Verificación de medidor" />
+      </div>
+      <div class="form-group">
+        <label>Descripción</label>
+        <input type="text" [(ngModel)]="descripcion" placeholder="Breve descripción" />
+      </div>
+    </div>
+  </div>
+
+  <div class="designer-grid">
+    <!-- Paleta -->
+    <div class="card palette">
+      <h3>Componentes</h3>
+      <button
+        class="palette-item"
+        *ngFor="let item of paleta"
+        (click)="agregarComponente(item.tipo)"
+      >
+        <span class="palette-icon">{{ item.icono }}</span>
+        <span>{{ item.nombre }}</span>
+        <span class="palette-add">+</span>
+      </button>
+    </div>
+
+    <!-- Lienzo / estructura -->
+    <div class="card canvas">
+      <h3>Estructura del formulario</h3>
+      <div class="canvas-empty" *ngIf="componentes.length === 0">
+        Agrega componentes desde el panel izquierdo.
+      </div>
+
+      <div
+        class="canvas-item"
+        *ngFor="let c of componentes; let i = index; trackBy: trackByComponente"
+        [class.selected]="seleccionado?.id === c.id"
+        (click)="seleccionar(c)"
+      >
+        <div class="canvas-item-head">
+          <span class="canvas-tipo">{{ c.tipo }}</span>
+          <span class="canvas-etq">{{ c.etiqueta }}</span>
+          <div class="canvas-actions">
+            <button class="icon-btn" (click)="moverArriba(i); $event.stopPropagation()" title="Subir">▲</button>
+            <button class="icon-btn" (click)="moverAbajo(i); $event.stopPropagation()" title="Bajar">▼</button>
+            <button class="icon-btn danger" (click)="eliminarComponente(c); $event.stopPropagation()" title="Eliminar">🗑️</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Propiedades del componente seleccionado -->
+    <div class="card properties">
+      <h3>Propiedades</h3>
+      <div class="props-empty" *ngIf="!seleccionado">
+        Selecciona un componente para editar sus propiedades.
+      </div>
+
+      <div *ngIf="seleccionado" class="props-form">
+        <div class="form-group">
+          <label>Tipo</label>
+          <input type="text" [value]="seleccionado.tipo" disabled />
+        </div>
+
+        <div class="form-group">
+          <label>Etiqueta</label>
+          <input type="text" [(ngModel)]="seleccionado.etiqueta" />
+        </div>
+
+        <div class="form-group" *ngIf="seleccionado.tipo === 'textarea'">
+          <label>Nombre del campo (clave de datos)</label>
+          <input type="text" [(ngModel)]="seleccionado.nombre_campo" placeholder="ej. observaciones" />
+        </div>
+
+        <div class="form-group" *ngIf="seleccionado.tipo === 'textarea'">
+          <label>Placeholder</label>
+          <input type="text" [(ngModel)]="seleccionado.placeholder" />
+        </div>
+
+        <div class="form-group checkbox-group" *ngIf="seleccionado.tipo === 'textarea'">
+          <label>
+            <input type="checkbox" [(ngModel)]="seleccionado.requerido" />
+            Campo requerido
+          </label>
+        </div>
+
+        <div class="form-group" *ngIf="seleccionado.tipo === 'grid'">
+          <label>Nombre del campo (clave de datos)</label>
+          <input type="text" [(ngModel)]="seleccionado.nombre_campo" placeholder="ej. lecturas" />
+        </div>
+
+        <div class="form-group" *ngIf="seleccionado.tipo === 'grid'">
+          <label>Columnas (separadas por coma)</label>
+          <input
+            type="text"
+            [value]="columnasTexto(seleccionado)"
+            (input)="actualizarColumnas(seleccionado, $any($event.target).value)"
+            placeholder="Columna 1, Columna 2"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vista previa -->
+  <div class="card preview-card">
+    <h3>Vista previa</h3>
+    <app-form-renderer
+      [componentes]="componentes"
+      [soloLectura]="true"
+      [mostrarEnviar]="false"
+    ></app-form-renderer>
+  </div>
+</div>

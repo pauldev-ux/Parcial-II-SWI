@@ -1,0 +1,272 @@
+<div class="tramites-page">
+  <div class="page-header">
+    <div>
+      <h1>Gestión de Trámites</h1>
+      <p *ngIf="esFuncionario()">
+        Estás viendo solo los trámites del departamento:
+        <strong>{{ usuarioActual?.departamento }}</strong>
+      </p>
+      <p *ngIf="esAdmin()">Estás viendo todos los trámites del sistema.</p>
+      <p *ngIf="esCliente()">Estás viendo tus propios trámites.</p>
+    </div>
+
+    <button
+      *ngIf="puedeCrear()"
+      type="button"
+      class="btn btn-primary"
+      (click)="abrirFormulario()"
+    >
+      ➕ Nuevo trámite
+    </button>
+  </div>
+
+  <div *ngIf="error" class="alert alert-error">
+    ❌ {{ error }}
+  </div>
+
+  <div *ngIf="exito" class="alert alert-success">
+    ✅ {{ exito }}
+  </div>
+
+  <div *ngIf="mostrarFormulario" class="card form-card">
+    <div class="card-header">
+      <h2>{{ editando ? 'Editar trámite' : 'Crear trámite' }}</h2>
+      <button type="button" class="btn-close" (click)="cerrarFormulario()">✕</button>
+    </div>
+
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" class="form-grid">
+      <div class="form-group">
+        <label>Referencia *</label>
+        <input type="text" formControlName="referencia" />
+      </div>
+
+      <div class="form-group">
+        <label>Cliente *</label>
+        <select formControlName="cliente">
+          <option value="">— Seleccionar cliente —</option>
+          <option *ngFor="let cliente of clientes" [value]="cliente.nombre">
+            {{ cliente.nombre }} ({{ cliente.username }})
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group full-width">
+        <label>Asunto *</label>
+        <textarea rows="3" formControlName="asunto"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Prioridad *</label>
+        <select formControlName="prioridad">
+          <option *ngFor="let p of prioridades" [value]="p">{{ p | titlecase }}</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Departamento inicial</label>
+        <input
+          type="text"
+          formControlName="departamento"
+          readonly
+          placeholder="Se define por el primer elemento de la ruta"
+        />
+        <small>El primer departamento de la ruta será el inicial.</small>
+      </div>
+
+      <div class="form-group full-width">
+        <label>Agregar departamento a la ruta</label>
+
+        <div class="ruta-picker-row">
+          <select [(ngModel)]="departamentoDisponibleSeleccionado" [ngModelOptions]="{ standalone: true }">
+            <option value="">— Seleccionar departamento —</option>
+            <option *ngFor="let dept of departamentos" [value]="dept.nombre">
+              {{ dept.nombre }}
+            </option>
+          </select>
+
+          <button
+            type="button"
+            class="btn btn-primary"
+            (click)="agregarDepartamentoARuta()"
+          >
+            Agregar
+          </button>
+        </div>
+
+        <small>
+          Agrega los departamentos en el orden exacto por el que debe pasar el trámite.
+        </small>
+      </div>
+
+      <div class="form-group full-width">
+        <label>Ruta ordenada del trámite</label>
+
+        <div *ngIf="rutaSeleccionada.length === 0" class="ruta-vacia">
+          Aún no agregaste departamentos a la ruta.
+        </div>
+
+        <div *ngIf="rutaSeleccionada.length > 0" class="ruta-ordenada">
+          <div class="ruta-item" *ngFor="let depto of rutaSeleccionada; let i = index">
+            <div class="ruta-item-left">
+              <span class="ruta-index">{{ i + 1 }}</span>
+              <span class="ruta-nombre">{{ depto }}</span>
+            </div>
+
+            <div class="ruta-item-actions">
+              <button type="button" class="btn btn-secondary btn-sm" (click)="moverDepartamentoArriba(i)">
+                ↑
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="moverDepartamentoAbajo(i)">
+                ↓
+              </button>
+              <button type="button" class="btn btn-delete btn-sm" (click)="quitarDepartamentoDeRuta(i)">
+                Quitar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="rutaSeleccionada.length > 0" class="ruta-preview">
+          <strong>Orden final:</strong>
+          {{ rutaSeleccionada.join(' → ') }}
+        </div>
+      </div>
+
+      <div class="form-actions full-width">
+        <button type="submit" class="btn btn-primary" [disabled]="cargando">
+          {{ editando ? 'Actualizar' : 'Crear' }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="cerrarFormulario()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card filters-card">
+    <div class="filters-row">
+      <div class="form-group">
+        <label>Búsqueda</label>
+        <input
+          type="text"
+          [(ngModel)]="busqueda"
+          placeholder="Buscar por referencia, cliente, asunto o departamento"
+        />
+      </div>
+
+      <div class="form-group" *ngIf="!esFuncionario()">
+        <label>Estado</label>
+        <select [(ngModel)]="filtroEstado">
+          <option value="">— Todos —</option>
+          <option *ngFor="let e of estados" [value]="e">{{ e | titlecase }}</option>
+        </select>
+      </div>
+
+      <div class="filters-actions">
+        <button type="button" class="btn btn-primary" (click)="aplicarFiltros()">Aplicar</button>
+        <button type="button" class="btn btn-secondary" (click)="limpiarFiltros()">Limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <div *ngIf="cargando" class="loading-box">Cargando trámites...</div>
+
+    <ng-container *ngIf="!cargando">
+      <div *ngIf="filtrarTramites().length === 0" class="empty-box">
+        No hay trámites para mostrar
+      </div>
+
+      <div *ngIf="filtrarTramites().length > 0" class="table-wrapper">
+        <table class="tramites-table">
+          <thead>
+            <tr>
+              <th>Referencia</th>
+              <th>Cliente</th>
+              <th>Asunto</th>
+              <th>Departamento actual</th>
+              <th>Siguiente</th>
+              <th>Estado</th>
+              <th>Ruta</th>
+              <th>Prioridad</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let tramite of filtrarTramites(); trackBy: trackByTramite">
+              <td>{{ tramite.referencia }}</td>
+              <td>{{ tramite.cliente }}</td>
+              <td>{{ tramite.asunto }}</td>
+              <td>{{ tramite.departamento || '—' }}</td>
+              <td>{{ obtenerDepartamentoSiguiente(tramite) }}</td>
+              <td>
+                <span class="badge" [style.background]="obtenerColorEstado(tramite.estado)">
+                  {{ tramite.estado | titlecase }}
+                </span>
+              </td>
+              <td class="ruta-texto">{{ obtenerRutaTexto(tramite) }}</td>
+              <td>
+                <span class="badge" [style.background]="obtenerColorPrioridad(tramite.prioridad)">
+                  {{ tramite.prioridad | titlecase }}
+                </span>
+              </td>
+              <td>
+                <div class="actions-cell">
+                  <ng-container *ngIf="puedeEditarEliminar()">
+                    <button type="button" class="btn btn-sm btn-edit" (click)="editar(tramite)">
+                      Editar
+                    </button>
+                    <button
+                      *ngIf="tramite.id"
+                      type="button"
+                      class="btn btn-sm btn-delete"
+                      (click)="eliminar(tramite.id)"
+                    >
+                      Eliminar
+                    </button>
+                  </ng-container>
+
+                  <ng-container *ngIf="puedeGestionarEstado(tramite)">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-accept"
+                      (click)="cambiarEstado(tramite, 'aceptado')"
+                    >
+                      Aceptar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-observe"
+                      (click)="cambiarEstado(tramite, 'observado')"
+                    >
+                      Observar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-reject"
+                      (click)="cambiarEstado(tramite, 'rechazado')"
+                    >
+                      Rechazar
+                    </button>
+                  </ng-container>
+
+                  <span
+                    *ngIf="!puedeEditarEliminar() && !puedeGestionarEstado(tramite)"
+                    class="sin-acciones"
+                  >
+                    —
+                  </span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-footer">
+        Total: {{ filtrarTramites().length }} trámite(s)
+      </div>
+    </ng-container>
+  </div>
+</div>

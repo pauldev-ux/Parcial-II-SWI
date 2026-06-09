@@ -1,0 +1,212 @@
+<div class="editor-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>{{ politicaId ? 'Editar Política' : 'Nueva Política' }}</h1>
+      <p class="subtitle">Diseña el flujo con notación de diagrama de actividades</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="volver()">← Volver</button>
+      <button class="btn btn-primary" (click)="guardar()" [disabled]="guardando">
+        {{ guardando ? 'Guardando...' : '💾 Guardar política' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="alert alert-error" *ngIf="error">{{ error }}</div>
+  <div class="alert alert-success" *ngIf="exito">{{ exito }}</div>
+
+  <!-- Metadatos -->
+  <div class="card meta-card">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nombre de la política *</label>
+        <input type="text" [(ngModel)]="nombre" placeholder="Ej. Instalación de medidor" />
+      </div>
+      <div class="form-group">
+        <label>Descripción</label>
+        <input type="text" [(ngModel)]="descripcion" placeholder="Breve descripción" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <span class="toolbar-label">Agregar:</span>
+    <button class="tool-btn" (click)="agregarNodo('inicio')">⬤ Inicio</button>
+    <button class="tool-btn" (click)="agregarNodo('actividad')">▭ Actividad</button>
+    <button class="tool-btn" (click)="agregarNodo('decision')">◆ Decisión</button>
+    <button class="tool-btn" (click)="agregarNodo('fin')">◎ Fin</button>
+    <span class="toolbar-sep"></span>
+    <button
+      class="tool-btn"
+      [class.active]="modoConexion"
+      (click)="alternarModoConexion()"
+    >
+      ➜ {{ modoConexion ? 'Conectando… (elige origen y destino)' : 'Conectar nodos' }}
+    </button>
+  </div>
+
+  <div class="editor-grid">
+    <!-- Lienzo -->
+    <div class="card canvas-card">
+      <svg
+        #canvas
+        class="diagram-canvas"
+        viewBox="0 0 1100 640"
+        (mousemove)="moverArrastre($event)"
+        (mouseup)="finalizarArrastre()"
+        (mouseleave)="finalizarArrastre()"
+        (click)="clicLienzo()"
+      >
+        <!-- Definición de flecha -->
+        <defs>
+          <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3"
+                  orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#5a6b7b" />
+          </marker>
+        </defs>
+
+        <!-- Conexiones -->
+        <g *ngFor="let c of conexiones; trackBy: trackByConexion">
+          <line
+            class="conexion-linea"
+            [class.selected]="seleccionConexion?.id === c.id"
+            [class.condicional]="c.tipo === 'condicional'"
+            [attr.x1]="centroX(nodoPorId(c.nodo_origen))"
+            [attr.y1]="centroY(nodoPorId(c.nodo_origen))"
+            [attr.x2]="centroX(nodoPorId(c.nodo_destino))"
+            [attr.y2]="centroY(nodoPorId(c.nodo_destino))"
+            marker-end="url(#arrow)"
+            (click)="seleccionarConexion(c); $event.stopPropagation()"
+          ></line>
+          <text
+            *ngIf="c.condicion"
+            class="conexion-texto"
+            [attr.x]="etiquetaConexionX(c)"
+            [attr.y]="etiquetaConexionY(c)"
+          >[{{ c.condicion }}]</text>
+        </g>
+
+        <!-- Nodos -->
+        <g
+          *ngFor="let n of nodos; trackBy: trackByNodo"
+          class="nodo"
+          [class.selected]="seleccionNodo?.id === n.id"
+          [class.origen-temp]="nodoOrigenTemporal === n.id"
+          (mousedown)="iniciarArrastre($event, n)"
+          (click)="seleccionar(n); $event.stopPropagation()"
+        >
+          <!-- INICIO -->
+          <circle *ngIf="n.tipo_nodo === 'inicio'"
+                  [attr.cx]="n.x" [attr.cy]="n.y" r="22" class="nodo-inicio" />
+
+          <!-- FIN -->
+          <g *ngIf="n.tipo_nodo === 'fin'">
+            <circle [attr.cx]="n.x" [attr.cy]="n.y" r="22" class="nodo-fin-ext" />
+            <circle [attr.cx]="n.x" [attr.cy]="n.y" r="12" class="nodo-fin-int" />
+          </g>
+
+          <!-- ACTIVIDAD -->
+          <rect *ngIf="n.tipo_nodo === 'actividad'"
+                [attr.x]="n.x - 80" [attr.y]="n.y - 32"
+                width="160" height="64" rx="12" class="nodo-actividad" />
+
+          <!-- DECISIÓN -->
+          <polygon *ngIf="n.tipo_nodo === 'decision'"
+                   [attr.points]="(n.x) + ',' + (n.y - 42) + ' ' + (n.x + 60) + ',' + (n.y) + ' ' + (n.x) + ',' + (n.y + 42) + ' ' + (n.x - 60) + ',' + (n.y)"
+                   class="nodo-decision" />
+
+          <!-- Etiqueta del nodo -->
+          <text [attr.x]="n.x" [attr.y]="n.y + 4" class="nodo-texto">
+            {{ n.nombre.length > 20 ? (n.nombre | slice:0:20) + '…' : n.nombre }}
+          </text>
+
+          <!-- Indicador de formulario asociado -->
+          <text *ngIf="n.tipo_nodo === 'actividad' && n.formulario_id"
+                [attr.x]="n.x" [attr.y]="n.y + 22" class="nodo-form-badge">📋 form</text>
+        </g>
+      </svg>
+
+      <p class="canvas-hint">
+        Arrastra los nodos para moverlos. Usa “Conectar nodos” para crear transiciones.
+      </p>
+    </div>
+
+    <!-- Panel de propiedades -->
+    <div class="card props-card">
+      <h3>Propiedades</h3>
+
+      <div class="props-empty" *ngIf="!seleccionNodo && !seleccionConexion">
+        Selecciona un nodo o una transición.
+      </div>
+
+      <!-- Propiedades de nodo -->
+      <div *ngIf="seleccionNodo" class="props-form">
+        <div class="prop-tipo">Nodo: <strong>{{ seleccionNodo.tipo_nodo }}</strong></div>
+
+        <div class="form-group">
+          <label>Nombre</label>
+          <input type="text" [(ngModel)]="seleccionNodo.nombre" />
+        </div>
+
+        <ng-container *ngIf="seleccionNodo.tipo_nodo === 'actividad'">
+          <div class="form-group">
+            <label>Descripción</label>
+            <input type="text" [(ngModel)]="seleccionNodo.descripcion" />
+          </div>
+
+          <div class="form-group">
+            <label>Departamento</label>
+            <select [(ngModel)]="seleccionNodo.departamento">
+              <option value="">— Sin asignar —</option>
+              <option *ngFor="let d of departamentos" [value]="d.nombre">{{ d.nombre }}</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Tipo de flujo</label>
+            <select [(ngModel)]="seleccionNodo.tipo_flujo">
+              <option *ngFor="let t of tiposFlujo" [value]="t">{{ t }}</option>
+            </select>
+          </div>
+
+          <div class="form-group checkbox-group">
+            <label>
+              <input type="checkbox" [(ngModel)]="seleccionNodo.requiere_formulario" />
+              Requiere formulario
+            </label>
+          </div>
+
+          <div class="form-group" *ngIf="seleccionNodo.requiere_formulario">
+            <label>Formulario asociado</label>
+            <select [(ngModel)]="seleccionNodo.formulario_id">
+              <option [ngValue]="null">— Ninguno —</option>
+              <option *ngFor="let f of formularios" [ngValue]="f.id">{{ f.nombre }}</option>
+            </select>
+            <a class="link-mini" routerLink="/formularios/crear" target="_blank">+ Crear formulario</a>
+          </div>
+        </ng-container>
+
+        <button class="btn btn-danger" (click)="eliminarNodo(seleccionNodo)">🗑️ Eliminar nodo</button>
+      </div>
+
+      <!-- Propiedades de conexión -->
+      <div *ngIf="seleccionConexion" class="props-form">
+        <div class="prop-tipo">Transición</div>
+        <div class="form-group">
+          <label>Tipo</label>
+          <select [(ngModel)]="seleccionConexion.tipo">
+            <option value="lineal">lineal</option>
+            <option value="condicional">condicional</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Condición (guard)</label>
+          <input type="text" [(ngModel)]="seleccionConexion.condicion" placeholder="ej. monto > 1000" />
+        </div>
+        <button class="btn btn-danger" (click)="eliminarConexion(seleccionConexion)">🗑️ Eliminar transición</button>
+      </div>
+    </div>
+  </div>
+</div>

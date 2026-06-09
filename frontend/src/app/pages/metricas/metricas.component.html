@@ -1,0 +1,105 @@
+<div class="metricas-container">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Cuellos de Botella y Alertas</h1>
+      <p class="subtitle">Mediciones de tiempo por actividad y detección de procesos acumulados</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="cargar()" [disabled]="cargando">
+        {{ cargando ? 'Actualizando…' : '🔄 Actualizar' }}
+      </button>
+    </div>
+  </div>
+
+  <div class="alert alert-error" *ngIf="error">{{ error }}</div>
+
+  <!-- Resumen superior -->
+  <div class="resumen-grid" *ngIf="!cargando">
+    <div class="resumen-card">
+      <span class="resumen-label">Alertas activas</span>
+      <span class="resumen-valor" [class.peligro]="alertas.length > 0">{{ alertas.length }}</span>
+    </div>
+    <div class="resumen-card">
+      <span class="resumen-label">Departamentos con carga</span>
+      <span class="resumen-valor">{{ cuellos.length }}</span>
+    </div>
+    <div class="resumen-card">
+      <span class="resumen-label">Principal cuello de botella</span>
+      <span class="resumen-valor-text">{{ principalCuello?.departamento || '—' }}</span>
+    </div>
+  </div>
+
+  <div class="loading" *ngIf="cargando">Cargando métricas…</div>
+
+  <!-- Alertas -->
+  <div class="card" *ngIf="!cargando">
+    <h3>🚨 Alertas</h3>
+    <div class="vacio" *ngIf="alertas.length === 0">No hay alertas activas.</div>
+    <div class="alertas-lista" *ngIf="alertas.length > 0">
+      <div class="alerta-item" *ngFor="let a of alertas" [ngClass]="claseNivel(a.nivel)">
+        <span class="alerta-tag">{{ a.tipo }}</span>
+        <span class="alerta-nivel">{{ a.nivel }}</span>
+        <span class="alerta-mensaje">{{ a.mensaje }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cuellos de botella -->
+  <div class="card" *ngIf="!cargando">
+    <h3>📊 Cuellos de botella (dónde se acumulan los procesos)</h3>
+    <div class="vacio" *ngIf="cuellos.length === 0">Sin trámites activos para analizar.</div>
+    <table class="data-table" *ngIf="cuellos.length > 0">
+      <thead>
+        <tr>
+          <th>DEPARTAMENTO</th>
+          <th>ACTIVOS</th>
+          <th>ESPERA PROM.</th>
+          <th>ESPERA MÁX.</th>
+          <th>PROCESO PROM.</th>
+          <th>ÍNDICE</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of cuellos; trackBy: trackByCuello">
+          <td><strong>{{ c.departamento }}</strong></td>
+          <td>{{ c.tramites_activos }}</td>
+          <td>{{ formatoTiempo(c.espera_promedio_minutos) }}</td>
+          <td>{{ formatoTiempo(c.espera_maxima_minutos) }}</td>
+          <td>{{ formatoTiempo(c.tiempo_proceso_promedio_minutos) }}</td>
+          <td class="indice-cell">
+            <div class="barra-wrap">
+              <div class="barra" [style.width.%]="anchoBarra(c)"></div>
+            </div>
+            <span class="indice-num">{{ c.indice_cuello }}</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tiempos por actividad -->
+  <div class="card" *ngIf="!cargando">
+    <h3>⏱️ Tiempo por actividad (pasos completados)</h3>
+    <div class="vacio" *ngIf="tiempos.length === 0">
+      Aún no hay pasos completados para medir tiempos.
+    </div>
+    <table class="data-table" *ngIf="tiempos.length > 0">
+      <thead>
+        <tr>
+          <th>DEPARTAMENTO</th>
+          <th>TIEMPO PROMEDIO</th>
+          <th>TIEMPO MÁXIMO</th>
+          <th>PASOS COMPLETADOS</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of tiempos; trackBy: trackByTiempo">
+          <td><strong>{{ t.departamento }}</strong></td>
+          <td>{{ formatoTiempo(t.tiempo_promedio_minutos) }}</td>
+          <td>{{ formatoTiempo(t.tiempo_maximo_minutos) }}</td>
+          <td>{{ t.pasos_completados }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

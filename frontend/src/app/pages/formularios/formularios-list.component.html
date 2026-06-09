@@ -1,0 +1,48 @@
+<div class="formularios-container">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Formularios Dinámicos</h1>
+      <p class="subtitle">Crea y administra formularios reutilizables para las actividades</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="crear()">➕ Nuevo Formulario</button>
+    </div>
+  </div>
+
+  <div class="alert alert-error" *ngIf="error">{{ error }}</div>
+
+  <div class="loading-spinner" *ngIf="cargando">
+    <p>Cargando formularios...</p>
+  </div>
+
+  <div class="empty-state" *ngIf="!cargando && formularios.length === 0">
+    <div class="empty-icon">🧩</div>
+    <h2>No hay formularios creados</h2>
+    <p>Crea tu primer formulario dinámico para asociarlo a una actividad.</p>
+    <button class="btn btn-primary" (click)="crear()">+ Crear Formulario</button>
+  </div>
+
+  <div class="card" *ngIf="!cargando && formularios.length > 0">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>NOMBRE</th>
+          <th>DESCRIPCIÓN</th>
+          <th>COMPONENTES</th>
+          <th class="actions-column">ACCIONES</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let f of formularios; trackBy: trackByFormulario">
+          <td><strong>{{ f.nombre }}</strong></td>
+          <td>{{ f.descripcion || '—' }}</td>
+          <td>{{ (f.componentes || []).length }}</td>
+          <td class="actions-cell">
+            <button class="btn-action-table btn-edit" (click)="editar(f)">✏️ Editar</button>
+            <button class="btn-action-table btn-delete" (click)="eliminar(f)">🗑️ Eliminar</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

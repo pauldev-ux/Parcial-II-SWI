@@ -1,0 +1,129 @@
+<form class="form-renderer" (ngSubmit)="onEnviar()">
+  <div class="fr-empty" *ngIf="componentesOrdenados.length === 0">
+    Este formulario no tiene componentes.
+  </div>
+
+  <div class="fr-item" *ngFor="let c of componentesOrdenados; trackBy: trackByComponente">
+
+    <!-- LABEL -->
+    <div class="fr-label" *ngIf="c.tipo === 'label'">
+      {{ c.etiqueta || 'Etiqueta' }}
+    </div>
+
+    <!-- TEXTAREA -->
+    <div class="fr-field" *ngIf="c.tipo === 'textarea'">
+      <label class="fr-field-label">
+        {{ c.etiqueta || 'Campo' }}
+        <span class="fr-required" *ngIf="c.requerido">*</span>
+      </label>
+      <textarea
+        class="fr-textarea"
+        [name]="campoNombre(c)"
+        [placeholder]="c.placeholder || ''"
+        [required]="!!c.requerido"
+        [disabled]="soloLectura"
+        [(ngModel)]="valores[campoNombre(c)]"
+        (ngModelChange)="onCampoCambiado()"
+        (blur)="onCampoCambiado()"
+        rows="3"
+      ></textarea>
+    </div>
+
+    <!-- BUTTON -->
+    <div class="fr-button-wrap" *ngIf="c.tipo === 'button'">
+      <button
+        type="button"
+        class="fr-button"
+        [disabled]="soloLectura"
+      >
+        {{ c.etiqueta || 'Botón' }}
+      </button>
+    </div>
+
+    <!-- GRID / TABLA -->
+    <div class="fr-grid" *ngIf="c.tipo === 'grid'">
+      <label class="fr-field-label">{{ c.etiqueta || 'Tabla' }}</label>
+      <table class="fr-grid-table">
+        <thead>
+          <tr>
+            <th *ngFor="let col of columnasGrid(c)">{{ col }}</th>
+            <th class="fr-grid-actions" *ngIf="!soloLectura">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let fila of filasDe(c); let i = index">
+            <td *ngFor="let col of columnasGrid(c)">
+              <input
+                type="text"
+                class="fr-grid-input"
+                [disabled]="soloLectura"
+                [(ngModel)]="fila[col]"
+                [name]="campoNombre(c) + '_' + i + '_' + col"
+              />
+            </td>
+            <td class="fr-grid-actions" *ngIf="!soloLectura">
+              <button type="button" class="fr-mini-btn fr-danger" (click)="eliminarFila(c, i)">
+                Eliminar
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="filasDe(c).length === 0">
+            <td [attr.colspan]="columnasGrid(c).length + (soloLectura ? 0 : 1)" class="fr-grid-empty">
+              Sin filas
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <button type="button" class="fr-mini-btn" *ngIf="!soloLectura" (click)="agregarFila(c)">
+        + Agregar fila
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Panel de Asistente IA (durante el llenado) -->
+  <div class="ia-panel" *ngIf="asistenciaIA && !soloLectura">
+    <div class="ia-head">
+      <span class="ia-title">🤖 Asistente IA</span>
+      <button type="button" class="ia-btn" (click)="solicitarAsistencia()" [disabled]="cargandoIA">
+        {{ cargandoIA ? 'Analizando…' : 'Asistir / Validar' }}
+      </button>
+    </div>
+
+    <div class="ia-content" *ngIf="asistencia">
+      <span class="ia-fuente">Fuente: {{ asistencia.fuente === 'ia' ? 'IA' : 'reglas locales' }}</span>
+
+      <!-- Validaciones -->
+      <div class="ia-block" *ngIf="asistencia.validaciones?.length">
+        <h5>Validaciones</h5>
+        <div class="ia-val" *ngFor="let v of asistencia.validaciones" [ngClass]="claseValidacion(v.nivel)">
+          <strong *ngIf="v.campo">{{ v.campo }}:</strong> {{ v.mensaje }}
+        </div>
+      </div>
+
+      <!-- Sugerencias -->
+      <div class="ia-block" *ngIf="asistencia.sugerencias?.length">
+        <h5>Sugerencias</h5>
+        <div class="ia-sug" *ngFor="let s of asistencia.sugerencias">
+          <div class="ia-sug-info">
+            <strong>{{ s.campo }}</strong>: {{ s.valor_sugerido }}
+            <span class="ia-motivo" *ngIf="s.motivo">— {{ s.motivo }}</span>
+          </div>
+          <button type="button" class="ia-mini" (click)="aplicarSugerencia(s)">Aplicar</button>
+        </div>
+      </div>
+
+      <!-- Recomendaciones -->
+      <div class="ia-block" *ngIf="asistencia.recomendaciones?.length">
+        <h5>Recomendaciones</h5>
+        <ul>
+          <li *ngFor="let r of asistencia.recomendaciones">{{ r }}</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="fr-submit" *ngIf="mostrarEnviar && !soloLectura && componentesOrdenados.length > 0">
+    <button type="submit" class="fr-button fr-primary">{{ textoEnviar }}</button>
+  </div>
+</form>
