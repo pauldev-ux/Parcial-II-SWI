@@ -104,14 +104,27 @@
 
 .diagram-canvas {
   width: 100%;
-  height: 640px;
-  background:
-    linear-gradient(#f4f6f8 1px, transparent 1px) 0 0 / 100% 32px,
-    linear-gradient(90deg, #f4f6f8 1px, transparent 1px) 0 0 / 32px 100%,
-    #ffffff;
+  height: auto;
+  min-height: 640px;
+  background: #ffffff;
   border-radius: 8px;
   user-select: none;
 }
+
+/* Calles / swimlanes */
+.carril-band { fill: #fafbfc; }
+.carril-band.alt { fill: #f1f4f7; }
+.carril-header { fill: #eef2f6; }
+.carril-label {
+  text-anchor: middle;
+  dominant-baseline: middle;
+  font-size: 13px;
+  font-weight: 600;
+  fill: #34495e;
+  pointer-events: none;
+}
+.carril-sep { stroke: #dfe4ea; stroke-width: 1; }
+.carril-divisor { stroke: #cdd5dd; stroke-width: 1.5; }
 
 .canvas-hint {
   font-size: 0.78rem;
@@ -141,9 +154,13 @@
 .nodo-fin-int { fill: #2c3e50; }
 .nodo-actividad { fill: #eaf2fb; stroke: #3498db; stroke-width: 2; }
 .nodo-decision { fill: #fff6e6; stroke: #e67e22; stroke-width: 2; }
+.nodo-merge { fill: #fdf2fb; stroke: #c0399b; stroke-width: 2; }
+.nodo-barra { fill: #2c3e50; stroke: #1a252f; stroke-width: 1; }
 
 .nodo.selected .nodo-actividad,
 .nodo.selected .nodo-decision,
+.nodo.selected .nodo-merge,
+.nodo.selected .nodo-barra,
 .nodo.selected .nodo-inicio,
 .nodo.selected .nodo-fin-ext {
   stroke: #9b59b6;
@@ -152,6 +169,8 @@
 
 .nodo.origen-temp .nodo-actividad,
 .nodo.origen-temp .nodo-decision,
+.nodo.origen-temp .nodo-merge,
+.nodo.origen-temp .nodo-barra,
 .nodo.origen-temp .nodo-inicio,
 .nodo.origen-temp .nodo-fin-ext {
   stroke: #27ae60;

@@ -641,3 +641,37 @@
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ===== Monitoreo inteligente (ML) ===== */
+.ml-section { margin-bottom: 24px; }
+.ml-head { display: flex; align-items: baseline; gap: 12px; margin: 8px 0 14px; }
+.ml-head h2 { margin: 0; font-size: 1.2rem; color: #2c3e50; }
+.ml-modelo { font-size: 0.78rem; color: #95a5a6; }
+.ml-loading { color: #7f8c8d; padding: 10px 0; }
+
+.ml-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+@media (max-width: 800px) { .ml-cards { grid-template-columns: repeat(2, 1fr); } }
+.ml-card {
+  background: #fff; border: 1px solid #e1e4e8; border-left: 5px solid #95a5a6;
+  border-radius: 10px; padding: 14px 16px;
+}
+.ml-card-value { font-size: 1.8rem; font-weight: 700; color: #2c3e50; }
+.ml-card-label { font-size: 0.82rem; color: #7f8c8d; }
+
+.ml-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .ml-grid { grid-template-columns: 1fr; } }
+.ml-factores { font-size: 0.82rem; color: #7f8c8d; }
+
+.ml-ranking { margin: 0; padding-left: 18px; }
+.ml-ranking li { margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ml-rank-ref { font-weight: 600; color: #2c3e50; }
+.ml-rank-motivo { font-size: 0.8rem; color: #7f8c8d; }
+
+.ml-anomalia {
+  border-left: 4px solid #95a5a6; background: #fbfcfe;
+  padding: 8px 12px; margin-bottom: 8px; border-radius: 6px; font-size: 0.88rem; color: #34495e;
+}
+.ml-anom-tipo {
+  display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+  color: #fff; padding: 2px 7px; border-radius: 5px; margin-right: 8px;
+}

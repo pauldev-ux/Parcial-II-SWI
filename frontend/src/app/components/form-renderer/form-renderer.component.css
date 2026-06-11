@@ -1,3 +1,40 @@
+/* Barra de llenado por voz */
+.fr-voz {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: #f3f8fd;
+  border: 1px dashed #b9d6f2;
+  border-radius: 8px;
+}
+.fr-voz-btn {
+  border: none;
+  background: #3498db;
+  color: #fff;
+  padding: 7px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.fr-voz-btn:hover { background: #2c80b4; }
+.fr-voz-btn.escuchando { background: #e74c3c; animation: fr-pulse 1.2s infinite; }
+.fr-voz-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+@keyframes fr-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+.fr-voz-info { font-size: 0.8rem; color: #5a6b7b; font-style: italic; }
+.fr-voz-ok { font-size: 0.8rem; color: #1e8449; }
+.fr-voz-error { font-size: 0.8rem; color: #c0392b; }
+
+.fr-errores {
+  background: #fdecea;
+  color: #c0392b;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+}
+
 .form-renderer {
   display: flex;
   flex-direction: column;

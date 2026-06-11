@@ -17,7 +17,8 @@ class TramiteService:
         departamento: Optional[str] = None,
         ruta_departamentos: Optional[List[str]] = None,
         prioridad: str = "normal",
-        usuario_asignado: Optional[str] = None
+        usuario_asignado: Optional[str] = None,
+        politica_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """Crear un nuevo trámite"""
         # Verificar que la referencia no exista
@@ -53,6 +54,7 @@ class TramiteService:
             "estado": "solicitado",
             "prioridad": prioridad,
             "usuario_asignado": usuario_asignado,
+            "politica_id": politica_id,
             "fecha_creacion": ahora,
             "fecha_actualizacion": None,
             "fecha_completado": None,

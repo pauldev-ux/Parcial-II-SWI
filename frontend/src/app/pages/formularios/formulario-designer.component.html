@@ -119,6 +119,18 @@
             placeholder="Columna 1, Columna 2"
           />
         </div>
+
+        <div class="form-group" *ngIf="seleccionado.tipo === 'archivo'">
+          <label>Nombre del campo (clave de datos)</label>
+          <input type="text" [(ngModel)]="seleccionado.nombre_campo" placeholder="ej. adjuntos" />
+        </div>
+
+        <div class="form-group checkbox-group" *ngIf="seleccionado.tipo === 'archivo'">
+          <label>
+            <input type="checkbox" [(ngModel)]="seleccionado.requerido" />
+            Archivo requerido
+          </label>
+        </div>
       </div>
     </div>
   </div>

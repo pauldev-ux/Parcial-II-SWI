@@ -25,6 +25,21 @@ async def interpretar_mensaje(
         raise HTTPException(status_code=500, detail=f"Error al interpretar el mensaje: {str(e)}")
 
 
+@router.post("/asignar-politica")
+async def asignar_politica(
+    payload: MensajeChatbotSchema,
+    service: ChatbotService = Depends(get_chatbot_service),
+):
+    """Sugiere la política de negocio que mejor encaja con una descripción
+    (texto transcrito de voz o escrito). Lee las políticas reales de la BD."""
+    try:
+        return await service.asignar_politica(payload.mensaje)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error al asignar política: {str(e)}")
+
+
 @router.post("/confirmar", response_model=TramiteSchema, status_code=status.HTTP_201_CREATED)
 async def confirmar_tramite(
     borrador: BorradorTramiteSchema,

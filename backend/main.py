@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.database.connection import connect_to_mongo, disconnect_from_mongo
-from app.routes import usuario_routes, tramite_routes, departamento_routes, dashboard_routes, chatbot_routes, politica_routes, formulario_routes, metricas_routes, ai_routes
+from app.routes import usuario_routes, tramite_routes, departamento_routes, dashboard_routes, chatbot_routes, politica_routes, formulario_routes, metricas_routes, ai_routes, documento_routes, respuesta_routes, workflow_routes, ml_routes, reporte_routes
 from app.services.usuario_service import UsuarioService
 from app.database.connection import get_db
 
@@ -14,22 +14,12 @@ app = FastAPI(
 )
 
 # Configurar CORS
-origins = [
-    "http://localhost:4200",
-    "http://localhost:4201",
-    "http://localhost:4300",
-    "http://localhost:3000",
-    "https://localhost:4200",
-    "http://127.0.0.1:4200",
-    "http://127.0.0.1:4201",
-    "http://127.0.0.1:4300",
-    "http://127.0.0.1:3000",
-    "https://127.0.0.1:4200",
-]
-
+# Se usa allow_origin_regex para aceptar cualquier puerto de localhost / 127.0.0.1
+# (4200, 4201, etc.) sin depender de una lista estática frágil. Esto resuelve el
+# preflight OPTIONS que devolvía 400 cuando el puerto/host no coincidía exactamente.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -84,6 +74,11 @@ app.include_router(politica_routes.router, prefix=settings.API_V1_STR)
 app.include_router(formulario_routes.router, prefix=settings.API_V1_STR)
 app.include_router(metricas_routes.router, prefix=settings.API_V1_STR)
 app.include_router(ai_routes.router, prefix=settings.API_V1_STR)
+app.include_router(documento_routes.router, prefix=settings.API_V1_STR)
+app.include_router(respuesta_routes.router, prefix=settings.API_V1_STR)
+app.include_router(workflow_routes.router, prefix=settings.API_V1_STR)
+app.include_router(ml_routes.router, prefix=settings.API_V1_STR)
+app.include_router(reporte_routes.router, prefix=settings.API_V1_STR)
 
 # Ruta raíz
 @app.get("/")

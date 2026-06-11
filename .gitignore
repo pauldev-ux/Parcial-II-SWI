@@ -48,6 +48,10 @@ dist/
 *.sqlite
 .mongodb/
 
+# Almacenamiento documental local (temporal, pre-S3)
+backend/storage/
+storage/
+
 # Logs
 logs/
 *.log

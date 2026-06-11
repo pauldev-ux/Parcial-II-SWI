@@ -1,0 +1,82 @@
+<div class="rep-container">
+  <div class="page-header">
+    <div>
+      <h1>📑 Reportes por lenguaje natural</h1>
+      <p class="subtitle">Escribe o dicta una consulta y genera un reporte con datos reales.</p>
+    </div>
+  </div>
+
+  <!-- Entrada -->
+  <div class="card">
+    <div class="rep-input-row">
+      <input type="text" class="rep-input" [(ngModel)]="consulta"
+             (keyup.enter)="generar()"
+             placeholder="Ej: Muéstrame los trámites atendidos entre el 1 y 15 de junio por el departamento técnico" />
+      <button class="btn btn-voz" [class.rec]="escuchando"
+              (click)="escuchando ? detener() : dictar()" title="Dictar">
+        {{ escuchando ? '🎙️' : '🎤' }}
+      </button>
+      <button class="btn btn-primary" (click)="generar()" [disabled]="cargando">
+        {{ cargando ? 'Generando…' : 'Generar reporte' }}
+      </button>
+    </div>
+    <div class="rep-voz-err" *ngIf="vozError">{{ vozError }}</div>
+
+    <div class="rep-ejemplos">
+      <span class="rep-ejemplos-label">Ejemplos:</span>
+      <button class="rep-chip" *ngFor="let e of ejemplos" (click)="usarEjemplo(e)">{{ e }}</button>
+    </div>
+  </div>
+
+  <div class="alert alert-error" *ngIf="error">{{ error }}</div>
+
+  <!-- Resultado -->
+  <div class="card" *ngIf="resultado">
+    <!-- Resumen / criterio -->
+    <div class="rep-resumen">
+      <div class="rep-resumen-top">
+        <strong>{{ resultado.total }}</strong> resultado(s)
+        <span class="rep-fuente">interpretado por {{ resultado.fuente === 'ia' ? 'IA' : 'reglas locales' }}</span>
+        <span class="rep-fecha">generado {{ resultado.generado | date:'short' }}</span>
+      </div>
+
+      <div class="rep-criterio" *ngIf="resultado.filtros_aplicados.length > 0">
+        <span class="rep-criterio-label">Criterio interpretado:</span>
+        <span class="rep-filtro" *ngFor="let f of resultado.filtros_aplicados">{{ f }}</span>
+      </div>
+
+      <div class="rep-aviso" *ngIf="resultado.ambiguo && resultado.mensaje">⚠️ {{ resultado.mensaje }}</div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="table-responsive" *ngIf="resultado.resultados.length > 0">
+      <table class="rep-table">
+        <thead>
+          <tr>
+            <th>REFERENCIA</th><th>CLIENTE</th><th>DEPARTAMENTO</th>
+            <th>ESTADO</th><th>PRIORIDAD</th><th>POLÍTICA</th><th>RIESGO</th><th>CREADO</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of resultado.resultados">
+            <td><strong>{{ r.referencia }}</strong></td>
+            <td>{{ r.cliente }}</td>
+            <td>{{ r.departamento || '—' }}</td>
+            <td>{{ r.estado | titlecase }}</td>
+            <td>{{ r.prioridad | titlecase }}</td>
+            <td>{{ r.politica || '—' }}</td>
+            <td>
+              <span class="rep-riesgo" *ngIf="r.riesgo" [style.background]="colorRiesgo(r.riesgo)">{{ r.riesgo }}</span>
+              <span *ngIf="!r.riesgo">—</span>
+            </td>
+            <td>{{ r.fecha_creacion ? (r.fecha_creacion | date:'short') : '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rep-empty" *ngIf="resultado.resultados.length === 0">
+      No se encontraron trámites para ese criterio.
+    </div>
+  </div>
+</div>

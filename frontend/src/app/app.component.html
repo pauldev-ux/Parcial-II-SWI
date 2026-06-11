@@ -98,6 +98,16 @@
           </a>
 
           <a
+            routerLink="/reportes"
+            routerLinkActive="active"
+            class="menu-item"
+            *ngIf="puedeVerReportes()"
+          >
+            <span class="menu-icon">📑</span>
+            <span class="menu-text" *ngIf="sidebarAbierto">Reportes IA</span>
+          </a>
+
+          <a
             routerLink="/metricas"
             routerLinkActive="active"
             class="menu-item"

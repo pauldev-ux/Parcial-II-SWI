@@ -35,7 +35,8 @@ export class FormularioDesignerComponent implements OnInit {
     { tipo: 'label', icono: '🏷️', nombre: 'Label' },
     { tipo: 'textarea', icono: '📝', nombre: 'Textarea' },
     { tipo: 'button', icono: '🔘', nombre: 'Button' },
-    { tipo: 'grid', icono: '▦', nombre: 'Grid / Tabla' }
+    { tipo: 'grid', icono: '▦', nombre: 'Grid / Tabla' },
+    { tipo: 'archivo', icono: '📎', nombre: 'Archivo / Imagen' }
   ];
 
   constructor(
@@ -75,7 +76,7 @@ export class FormularioDesignerComponent implements OnInit {
       id: 'cmp_' + Date.now() + '_' + this.contador,
       tipo,
       etiqueta: this.etiquetaPorDefecto(tipo),
-      nombre_campo: tipo === 'textarea' || tipo === 'grid' ? 'campo_' + this.contador : '',
+      nombre_campo: tipo === 'textarea' || tipo === 'grid' || tipo === 'archivo' ? 'campo_' + this.contador : '',
       placeholder: '',
       requerido: false,
       orden: this.componentes.length,
@@ -91,6 +92,7 @@ export class FormularioDesignerComponent implements OnInit {
       case 'textarea': return 'Nuevo campo';
       case 'button': return 'Botón';
       case 'grid': return 'Tabla';
+      case 'archivo': return 'Adjuntar archivo';
     }
   }
 

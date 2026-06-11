@@ -29,4 +29,27 @@ export class ChatbotService {
   confirmarTramite(borrador: BorradorTramite): Observable<Tramite> {
     return this.http.post<Tramite>(`${this.apiUrl}/confirmar`, borrador);
   }
+
+  /** Sugiere la política de negocio que mejor encaja con una descripción (voz/texto). */
+  asignarPolitica(mensaje: string): Observable<AsignacionPolitica> {
+    return this.http.post<AsignacionPolitica>(`${this.apiUrl}/asignar-politica`, { mensaje });
+  }
+}
+
+export interface PoliticaSugerida {
+  politica_id: string;
+  nombre: string;
+  score: number;
+  explicacion: string;
+  fuente: 'ia' | 'local';
+  ruta_departamentos: string[];
+}
+
+export interface AsignacionPolitica {
+  texto: string;
+  fuente: 'ia' | 'local';
+  sugerida: PoliticaSugerida | null;
+  ranking: PoliticaSugerida[];
+  politicas: { id: string; nombre: string }[];
+  mensaje?: string;
 }

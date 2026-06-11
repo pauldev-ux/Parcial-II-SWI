@@ -7,6 +7,7 @@ class TipoComponenteEnum(str, Enum):
     TEXTAREA = "textarea"
     BUTTON = "button"
     GRID = "grid"
+    ARCHIVO = "archivo"
 
 # ===== Schemas de Formulario dinámico =====
 

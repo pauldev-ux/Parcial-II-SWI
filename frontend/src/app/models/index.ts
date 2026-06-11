@@ -26,7 +26,9 @@ export interface Departamento {
 }
 
 // Modelos de Política de Negocio
-export type TipoNodo = 'inicio' | 'fin' | 'actividad' | 'decision';
+export type TipoNodo = 'inicio' | 'fin' | 'actividad' | 'decision' | 'fork' | 'join' | 'merge';
+
+export type PermisoDocumental = 'SIN_ACCESO' | 'SOLO_VER' | 'VER_MODIFICAR' | 'ACCESO_COMPLETO';
 
 export interface Nodo {
   id: string;
@@ -37,6 +39,7 @@ export interface Nodo {
   tipo_flujo: 'lineal' | 'alternativo' | 'iterativo' | 'paralelo';
   requiere_formulario: boolean;
   formulario_id?: string | null;
+  permiso_documental?: PermisoDocumental;
   x: number;
   y: number;
   orden: number;
@@ -51,7 +54,7 @@ export interface Conexion {
 }
 
 // Modelos de Formulario dinámico
-export type TipoComponente = 'label' | 'textarea' | 'button' | 'grid';
+export type TipoComponente = 'label' | 'textarea' | 'button' | 'grid' | 'archivo';
 
 export interface ComponenteFormulario {
   id: string;
@@ -72,6 +75,85 @@ export interface Formulario {
   creado_por?: string;
   fecha_creacion?: Date;
   fecha_actualizacion?: Date;
+}
+
+// Respuestas de formulario (datos capturados por el funcionario)
+export interface AdjuntoRespuesta {
+  id: string;
+  nombre_original: string;
+  mime_type?: string;
+  tamaño: number;
+  storage_key: string;
+}
+
+export interface RespuestaFormulario {
+  id: string;
+  politica_id: string;
+  nodo_id: string;
+  formulario_id?: string | null;
+  formulario_nombre?: string | null;
+  datos: { [key: string]: any };
+  adjuntos: AdjuntoRespuesta[];
+  registrado_por?: string | null;
+  fecha?: Date;
+}
+
+// Ejecución de workflow (motor)
+export interface NodoActivoWorkflow {
+  id: string;
+  nombre: string;
+  departamento?: string;
+  tipo_nodo?: string;
+  formulario_id?: string | null;
+}
+
+export interface WorkflowInstancia {
+  id: string;
+  politica_id: string;
+  tramite_id?: string | null;
+  estado: 'en_curso' | 'completado' | 'finalizado' | string;
+  activos: string[];
+  completados: string[];
+  finalizados: string[];
+  contexto: { [key: string]: any };
+  activos_detalle: NodoActivoWorkflow[];
+  politica_nombre?: string | null;
+  fecha_inicio?: string;
+  fecha_actualizacion?: string;
+}
+
+// Gestión documental por trámite
+export interface DocumentoMetadata {
+  id: string;
+  tramite_id: string;
+  nombre_original: string;
+  mime_type?: string;
+  tamaño: number;
+  storage_key: string;
+  version: number;
+  subido_por?: string;
+  fecha_subida?: string;
+  estado: string;
+}
+
+export interface ContextoDocumental {
+  tramite_id: string;
+  politica_id?: string | null;
+  nodo_id?: string | null;
+  nodo_nombre?: string | null;
+  permiso: PermisoDocumental;
+  tiene_workflow: boolean;
+}
+
+export interface AuditoriaDocumental {
+  id: string;
+  documento_id: string;
+  tramite_id: string;
+  accion: string;
+  usuario?: string;
+  nodo_id?: string;
+  observacion?: string;
+  fecha?: string;
 }
 
 export interface PoliticaNegocio {
@@ -157,6 +239,7 @@ export interface Tramite {
   estado: 'solicitado' | 'en_proceso' | 'aceptado' | 'completado' | 'rechazado' | 'observado';
   prioridad: 'baja' | 'normal' | 'alta' | 'urgente';
   usuario_asignado?: string;
+  politica_id?: string | null;
   fecha_creacion?: Date;
   fecha_actualizacion?: Date;
 }

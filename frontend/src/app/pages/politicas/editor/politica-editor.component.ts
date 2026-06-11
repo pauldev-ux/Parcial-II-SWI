@@ -46,6 +46,14 @@ export class PoliticaEditorComponent implements OnInit {
 
   tiposFlujo = ['lineal', 'alternativo', 'iterativo', 'paralelo'];
 
+  // ===== Geometría de calles (swimlanes) =====
+  /** Ancho reservado a la izquierda para las etiquetas de cada calle */
+  readonly MARGEN_IZQ = 160;
+  /** Alto de cada calle/departamento */
+  readonly ALTO_CARRIL = 150;
+  /** Ancho total del lienzo (en unidades del viewBox) */
+  readonly ANCHO_LIENZO = 1100;
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -109,6 +117,7 @@ export class PoliticaEditorComponent implements OnInit {
       tipo_flujo: n.tipo_flujo || 'lineal',
       requiere_formulario: n.requiere_formulario !== undefined ? n.requiere_formulario : true,
       formulario_id: n.formulario_id || null,
+      permiso_documental: n.permiso_documental || 'ACCESO_COMPLETO',
       x: n.x !== undefined ? n.x : 120 + (i % 4) * 180,
       y: n.y !== undefined ? n.y : 100 + Math.floor(i / 4) * 140,
       orden: n.orden !== undefined ? n.orden : i
@@ -124,10 +133,11 @@ export class PoliticaEditorComponent implements OnInit {
       tipo_flujo: 'lineal' as Nodo['tipo_flujo'],
       requiere_formulario: tipo === 'actividad',
       formulario_id: null,
+      permiso_documental: 'ACCESO_COMPLETO' as Nodo['permiso_documental'],
       departamento: '',
       descripcion: '',
-      x: 140 + (this.contadorNodo % 5) * 60,
-      y: 120 + (this.contadorNodo % 5) * 50,
+      x: this.MARGEN_IZQ + 90 + (this.contadorNodo % 5) * 60,
+      y: this.centroCarrilY(this.carriles.length - 1) + (this.contadorNodo % 3) * 20,
       orden: this.nodos.length
     };
 
@@ -135,7 +145,10 @@ export class PoliticaEditorComponent implements OnInit {
       inicio: 'Inicio',
       fin: 'Fin',
       actividad: 'Nueva actividad',
-      decision: '¿Condición?'
+      decision: '¿Condición?',
+      fork: 'Bifurcar (paralelo)',
+      join: 'Unir (sincronizar)',
+      merge: 'Combinar'
     };
 
     const nodo: Nodo = { ...base, nombre: nombres[tipo] };
@@ -229,21 +242,34 @@ export class PoliticaEditorComponent implements OnInit {
       return;
     }
     const punto = this.puntoEnLienzo(evento);
-    this.nodoArrastrado.x = Math.max(40, Math.round(punto.x - this.offsetX));
-    this.nodoArrastrado.y = Math.max(30, Math.round(punto.y - this.offsetY));
+    this.nodoArrastrado.x = Math.max(this.MARGEN_IZQ + 40, Math.round(punto.x - this.offsetX));
+    this.nodoArrastrado.y = Math.max(30, Math.min(this.altoLienzo - 30, Math.round(punto.y - this.offsetY)));
   }
 
   finalizarArrastre(): void {
+    // Al soltar, el nodo adopta el departamento de la calle donde quedó.
+    if (this.nodoArrastrado &&
+        (this.nodoArrastrado.tipo_nodo === 'actividad' || this.nodoArrastrado.tipo_nodo === 'decision')) {
+      const carril = this.carrilDeY(this.nodoArrastrado.y);
+      this.nodoArrastrado.departamento = carril.nombre === 'Sin asignar' ? '' : carril.nombre;
+    }
     this.nodoArrastrado = null;
   }
 
+  /** Convierte coordenadas de pantalla a coordenadas del viewBox del SVG. */
   private puntoEnLienzo(evento: MouseEvent): { x: number; y: number } {
     const svg = this.canvasRef?.nativeElement;
-    if (!svg) {
-      return { x: evento.offsetX, y: evento.offsetY };
+    if (svg && typeof svg.getScreenCTM === 'function') {
+      const ctm = svg.getScreenCTM();
+      if (ctm) {
+        const pt = svg.createSVGPoint();
+        pt.x = evento.clientX;
+        pt.y = evento.clientY;
+        const loc = pt.matrixTransform(ctm.inverse());
+        return { x: loc.x, y: loc.y };
+      }
     }
-    const rect = svg.getBoundingClientRect();
-    return { x: evento.clientX - rect.left, y: evento.clientY - rect.top };
+    return { x: evento.offsetX, y: evento.offsetY };
   }
 
   clicLienzo(): void {
@@ -252,6 +278,81 @@ export class PoliticaEditorComponent implements OnInit {
       this.seleccionNodo = null;
       this.seleccionConexion = null;
     }
+  }
+
+  // ===================== Calles / swimlanes =====================
+  /**
+   * Lista ordenada de calles (una por departamento responsable) más una
+   * calle final "Sin asignar". El orden es: departamentos cargados primero,
+   * luego cualquier departamento presente en nodos que no esté en la lista.
+   */
+  get carriles(): { nombre: string; indice: number }[] {
+    const nombres: string[] = [];
+    this.departamentos.forEach((d) => {
+      if (d.nombre && !nombres.includes(d.nombre)) {
+        nombres.push(d.nombre);
+      }
+    });
+    this.nodos.forEach((n) => {
+      if (n.departamento && !nombres.includes(n.departamento)) {
+        nombres.push(n.departamento);
+      }
+    });
+    nombres.push('Sin asignar');
+    return nombres.map((nombre, indice) => ({ nombre, indice }));
+  }
+
+  /** Alto total del lienzo según el número de calles */
+  get altoLienzo(): number {
+    return Math.max(640, this.carriles.length * this.ALTO_CARRIL);
+  }
+
+  /** Centro vertical (y) de la calle de índice dado */
+  centroCarrilY(indice: number): number {
+    return indice * this.ALTO_CARRIL + this.ALTO_CARRIL / 2;
+  }
+
+  /** Índice de la calle que corresponde a un nombre de departamento */
+  indiceCarrilDeNombre(nombre: string): number {
+    const objetivo = nombre || 'Sin asignar';
+    const c = this.carriles.find((x) => x.nombre === objetivo);
+    return c ? c.indice : this.carriles.length - 1;
+  }
+
+  /** Calle en la que cae una coordenada y */
+  carrilDeY(y: number): { nombre: string; indice: number } {
+    const carriles = this.carriles;
+    const idx = Math.min(carriles.length - 1, Math.max(0, Math.floor(y / this.ALTO_CARRIL)));
+    return carriles[idx];
+  }
+
+  /** Al cambiar el departamento desde el panel, el nodo salta a su calle */
+  onDepartamentoCambiado(nodo: Nodo): void {
+    nodo.y = this.centroCarrilY(this.indiceCarrilDeNombre(nodo.departamento));
+  }
+
+  /** Acomoda todos los nodos dentro de la calle de su departamento */
+  organizarEnCarriles(): void {
+    const porCarril: { [idx: number]: Nodo[] } = {};
+    this.nodos.forEach((n) => {
+      const idx = this.indiceCarrilDeNombre(n.departamento);
+      if (!porCarril[idx]) {
+        porCarril[idx] = [];
+      }
+      porCarril[idx].push(n);
+    });
+    Object.keys(porCarril).forEach((k) => {
+      const idx = +k;
+      const lista = porCarril[idx].sort((a, b) => (a.x - b.x) || (a.orden - b.orden));
+      lista.forEach((n, pos) => {
+        n.x = this.MARGEN_IZQ + 90 + pos * 180;
+        n.y = this.centroCarrilY(idx);
+      });
+    });
+  }
+
+  trackByCarril(_: number, c: { nombre: string }): string {
+    return c.nombre;
   }
 
   // ===================== Geometría para el SVG =====================

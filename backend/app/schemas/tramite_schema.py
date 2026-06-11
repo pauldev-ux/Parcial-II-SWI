@@ -26,6 +26,7 @@ class TramiteCreateSchema(BaseModel):
     ruta_departamentos: Optional[List[str]] = Field(None, description="Flujo de departamentos por los que pasará el trámite")
     prioridad: Optional[PrioridadEnum] = Field(PrioridadEnum.NORMAL, description="Prioridad del trámite")
     usuario_asignado: Optional[str] = Field(None, description="Usuario asignado al trámite")
+    politica_id: Optional[str] = Field(None, description="Política de negocio asociada al trámite")
 
 class TramiteUpdateSchema(BaseModel):
     """Schema para actualizar un trámite"""
@@ -49,6 +50,7 @@ class TramiteSchema(BaseModel):
     estado: EstadoTramiteEnum
     prioridad: PrioridadEnum
     usuario_asignado: Optional[str] = None
+    politica_id: Optional[str] = None
     fecha_creacion: Optional[datetime] = None
     fecha_actualizacion: Optional[datetime] = None
 

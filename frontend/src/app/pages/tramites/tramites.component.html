@@ -73,6 +73,50 @@
         <small>El primer departamento de la ruta será el inicial.</small>
       </div>
 
+      <div class="form-group full-width politica-voz" *ngIf="!editando">
+        <label>Asignar política de negocio</label>
+        <div class="pv-row">
+          <button type="button" class="btn"
+                  [class.btn-primary]="!escuchandoPol" [class.btn-rec]="escuchandoPol"
+                  (click)="escuchandoPol ? detenerDictadoPol() : dictarPolitica()" [disabled]="cargandoPol">
+            <span *ngIf="!escuchandoPol && !cargandoPol">🎤 Asignar política por voz</span>
+            <span *ngIf="escuchandoPol">🎙️ Escuchando… (clic para detener)</span>
+            <span *ngIf="cargandoPol">⏳ Analizando…</span>
+          </button>
+          <input type="text" class="pv-texto"
+                 placeholder="…o describe la solicitud y pulsa Analizar"
+                 [ngModelOptions]="{ standalone: true }" [(ngModel)]="descripcionPolitica" />
+          <button type="button" class="btn btn-secondary" (click)="asignarDesdeTexto(descripcionPolitica)"
+                  [disabled]="cargandoPol">Analizar</button>
+        </div>
+
+        <small class="pv-err" *ngIf="vozPolError">{{ vozPolError }}</small>
+
+        <div class="pv-result" *ngIf="asignacion">
+          <div *ngIf="asignacion.texto" class="pv-dictado">Solicitud: “{{ asignacion.texto }}”</div>
+          <div *ngIf="asignacion.sugerida">
+            <strong>Política sugerida:</strong> {{ asignacion.sugerida.nombre }}
+            <span class="pv-badge">{{ (asignacion.sugerida.score * 100) | number:'1.0-0' }}% · {{ asignacion.fuente === 'ia' ? 'IA' : 'local' }}</span>
+            <div class="pv-exp">{{ asignacion.sugerida.explicacion }}</div>
+          </div>
+          <div *ngIf="!asignacion.sugerida" class="pv-exp">{{ asignacion.mensaje || 'No se encontró una política adecuada.' }}</div>
+        </div>
+
+        <div class="pv-confirm">
+          <label>Política asignada (confirma o cambia)</label>
+          <select [(ngModel)]="politicaAsignadaId" [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="seleccionarPoliticaManual($event)">
+            <option [ngValue]="null">— Sin política —</option>
+            <option *ngFor="let p of politicas" [ngValue]="p.id">{{ p.nombre }}</option>
+          </select>
+          <label class="pv-check">
+            <input type="checkbox" [(ngModel)]="iniciarAlCrear" [ngModelOptions]="{ standalone: true }"
+                   [disabled]="!politicaAsignadaId" />
+            Iniciar la ejecución del workflow al crear
+          </label>
+        </div>
+      </div>
+
       <div class="form-group full-width">
         <label>Agregar departamento a la ruta</label>
 
@@ -194,7 +238,8 @@
           </thead>
 
           <tbody>
-            <tr *ngFor="let tramite of filtrarTramites(); trackBy: trackByTramite">
+            <ng-container *ngFor="let tramite of filtrarTramites(); trackBy: trackByTramite">
+            <tr>
               <td>{{ tramite.referencia }}</td>
               <td>{{ tramite.cliente }}</td>
               <td>{{ tramite.asunto }}</td>
@@ -251,15 +296,31 @@
                     </button>
                   </ng-container>
 
-                  <span
-                    *ngIf="!puedeEditarEliminar() && !puedeGestionarEstado(tramite)"
-                    class="sin-acciones"
+                  <button
+                    *ngIf="tramite.id"
+                    type="button"
+                    class="btn btn-sm btn-exec"
+                    (click)="ejecutar(tramite)"
                   >
-                    —
-                  </span>
+                    ▶ Ejecutar
+                  </button>
+                  <button
+                    *ngIf="tramite.id"
+                    type="button"
+                    class="btn btn-sm btn-docs"
+                    (click)="alternarDocumentos(tramite)"
+                  >
+                    📁 Documentos
+                  </button>
                 </div>
               </td>
             </tr>
+            <tr *ngIf="tramite.id && documentosAbiertoId === tramite.id" class="docs-row">
+              <td [attr.colspan]="9">
+                <app-documentos-panel [tramiteId]="tramite.id"></app-documentos-panel>
+              </td>
+            </tr>
+            </ng-container>
           </tbody>
         </table>
       </div>

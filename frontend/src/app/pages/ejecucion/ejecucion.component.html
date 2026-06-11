@@ -1,0 +1,188 @@
+<div class="ejec-container">
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Ejecución de trámite</h1>
+      <p class="subtitle" *ngIf="tramite">
+        <strong>{{ tramite.referencia }}</strong> · {{ tramite.cliente }} · {{ tramite.asunto }}
+      </p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" (click)="volver()">← Volver a trámites</button>
+    </div>
+  </div>
+
+  <div class="alert alert-error" *ngIf="error">{{ error }}</div>
+  <div class="alert alert-ok" *ngIf="mensaje">{{ mensaje }}</div>
+  <div class="loading" *ngIf="cargando">Cargando ejecución...</div>
+
+  <!-- Iniciar ejecución (sin instancia) -->
+  <div class="card" *ngIf="!cargando && !instancia">
+    <h3>Iniciar ejecución del workflow</h3>
+    <p class="hint">Este trámite no tiene una ejecución activa. Elige la política de negocio a ejecutar.</p>
+    <div class="iniciar-row">
+      <select [(ngModel)]="politicaSeleccionada">
+        <option value="">— Selecciona una política —</option>
+        <option *ngFor="let p of politicas" [value]="p.id">{{ p.nombre }}</option>
+      </select>
+      <button class="btn btn-primary" (click)="iniciarWorkflow()" [disabled]="iniciando">
+        {{ iniciando ? 'Iniciando…' : '▶ Iniciar ejecución' }}
+      </button>
+    </div>
+  </div>
+
+  <ng-container *ngIf="instancia">
+    <!-- Estado general -->
+    <div class="card estado-card">
+      <div>
+        <span class="estado-pill" [attr.data-estado]="instancia.estado">{{ instancia.estado }}</span>
+        <span class="politica-nombre">{{ instancia.politica_nombre || politica?.nombre }}</span>
+      </div>
+      <span class="live">🟢 actualización automática</span>
+    </div>
+
+    <!-- Diagrama con calles y estado de cada nodo -->
+    <div class="card">
+      <h3>Diagrama del flujo</h3>
+      <svg class="diagram" [attr.viewBox]="'0 0 ' + ANCHO_LIENZO + ' ' + altoLienzo">
+        <defs>
+          <marker id="arrow-ej" markerWidth="10" markerHeight="10" refX="9" refY="3"
+                  orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L9,3 L0,6 Z" fill="#5a6b7b" />
+          </marker>
+        </defs>
+
+        <!-- Calles -->
+        <g *ngIf="mostrarCarriles">
+          <g *ngFor="let carril of carriles; trackBy: trackByCarril">
+            <rect class="carril-band" x="0" [attr.y]="carril.y"
+                  [attr.width]="ANCHO_LIENZO" [attr.height]="carril.alto"></rect>
+            <rect class="carril-header" x="0" [attr.y]="carril.y"
+                  [attr.width]="MARGEN_IZQ" [attr.height]="carril.alto"></rect>
+            <text class="carril-label" [attr.x]="MARGEN_IZQ / 2" [attr.y]="carril.centroY">
+              {{ carril.nombre.length > 18 ? (carril.nombre | slice:0:18) + '…' : carril.nombre }}
+            </text>
+          </g>
+          <line class="carril-divisor" [attr.x1]="MARGEN_IZQ" y1="0"
+                [attr.x2]="MARGEN_IZQ" [attr.y2]="altoLienzo"></line>
+        </g>
+
+        <!-- Conexiones -->
+        <g *ngFor="let c of conexiones; trackBy: trackByConexion">
+          <line class="conexion-linea" [class.condicional]="c.tipo === 'condicional'"
+                [attr.x1]="cx(nodoPorId(c.nodo_origen))" [attr.y1]="cy(nodoPorId(c.nodo_origen))"
+                [attr.x2]="cx(nodoPorId(c.nodo_destino))" [attr.y2]="cy(nodoPorId(c.nodo_destino))"
+                marker-end="url(#arrow-ej)"></line>
+          <text *ngIf="c.condicion" class="conexion-texto" [attr.x]="etqX(c)" [attr.y]="etqY(c)">[{{ c.condicion }}]</text>
+        </g>
+
+        <!-- Nodos -->
+        <g *ngFor="let n of nodos; trackBy: trackByNodo"
+           class="nodo" [ngClass]="'estado-' + estadoNodo(n.id)"
+           (click)="estadoNodo(n.id) === 'activo' && n.tipo_nodo === 'actividad' ? seleccionarActiva(n.id) : null">
+          <circle *ngIf="n.tipo_nodo === 'inicio'" [attr.cx]="n.x" [attr.cy]="n.y" r="22" class="nodo-inicio" />
+          <g *ngIf="n.tipo_nodo === 'fin'">
+            <circle [attr.cx]="n.x" [attr.cy]="n.y" r="22" class="nodo-fin-ext" />
+            <circle [attr.cx]="n.x" [attr.cy]="n.y" r="12" class="nodo-fin-int" />
+          </g>
+          <rect *ngIf="n.tipo_nodo === 'actividad'" [attr.x]="n.x - 80" [attr.y]="n.y - 32"
+                width="160" height="64" rx="12" class="nodo-actividad" />
+          <polygon *ngIf="n.tipo_nodo === 'decision'"
+                   [attr.points]="(n.x) + ',' + (n.y - 42) + ' ' + (n.x + 60) + ',' + (n.y) + ' ' + (n.x) + ',' + (n.y + 42) + ' ' + (n.x - 60) + ',' + (n.y)"
+                   class="nodo-decision" />
+          <polygon *ngIf="n.tipo_nodo === 'merge'"
+                   [attr.points]="(n.x) + ',' + (n.y - 30) + ' ' + (n.x + 44) + ',' + (n.y) + ' ' + (n.x) + ',' + (n.y + 30) + ' ' + (n.x - 44) + ',' + (n.y)"
+                   class="nodo-merge" />
+          <rect *ngIf="n.tipo_nodo === 'fork' || n.tipo_nodo === 'join'"
+                [attr.x]="n.x - 55" [attr.y]="n.y - 7" width="110" height="14" rx="3" class="nodo-barra" />
+          <text [attr.x]="n.x"
+                [attr.y]="(n.tipo_nodo === 'fork' || n.tipo_nodo === 'join') ? n.y - 14 : n.y + 4"
+                class="nodo-texto">
+            {{ n.nombre.length > 20 ? (n.nombre | slice:0:20) + '…' : n.nombre }}
+          </text>
+        </g>
+      </svg>
+      <div class="leyenda">
+        <span class="lg lg-activo">Activo</span>
+        <span class="lg lg-completado">Completado</span>
+        <span class="lg lg-finalizado">Finalizado</span>
+        <span class="lg lg-pendiente">Pendiente</span>
+      </div>
+    </div>
+
+    <div class="ejec-grid">
+      <!-- Columna izquierda: actividades -->
+      <div>
+        <!-- Actividades activas -->
+        <div class="card">
+          <h3>Actividades activas (nodo actual)</h3>
+          <div class="vacio" *ngIf="instancia.activos_detalle.length === 0">
+            No hay actividades activas. Estado: <strong>{{ instancia.estado }}</strong>.
+          </div>
+          <div class="act-lista">
+            <button class="act-item"
+                    *ngFor="let a of instancia.activos_detalle"
+                    [class.sel]="nodoSeleccionado?.id === a.id"
+                    (click)="seleccionarActiva(a.id)">
+              <span class="act-nombre">{{ a.nombre }}</span>
+              <span class="act-dep" *ngIf="a.departamento">🏢 {{ a.departamento }}</span>
+              <span class="act-form" *ngIf="a.formulario_id">📋 formulario</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel de la actividad seleccionada -->
+        <div class="card" *ngIf="nodoSeleccionado">
+          <h3>Completar: {{ nodoSeleccionado.nombre }}</h3>
+          <div class="loading" *ngIf="cargandoFormulario">Cargando formulario...</div>
+
+          <app-form-renderer
+            *ngIf="formularioActivo && !cargandoFormulario"
+            [componentes]="formularioActivo.componentes"
+            [soloLectura]="false"
+            textoEnviar="Completar y avanzar"
+            [asistenciaIA]="true"
+            [formularioNombre]="formularioActivo.nombre"
+            [politicaId]="instancia.politica_id"
+            [nodoId]="nodoSeleccionado.id"
+            (enviar)="onEnviarFormulario($event)"
+          ></app-form-renderer>
+
+          <div *ngIf="!formularioActivo && !cargandoFormulario" class="sin-form">
+            <p class="hint">Esta actividad no tiene formulario. Puedes pasar datos para las decisiones del flujo (opcional).</p>
+            <input type="text" [(ngModel)]="datosRapidos"
+                   placeholder="ej. monto=5000, opcion=legal" />
+            <small>Formato: clave=valor separados por coma. Alimenta las guardas (decisiones).</small>
+            <button class="btn btn-primary" (click)="completarSinFormulario()">Completar y avanzar</button>
+          </div>
+        </div>
+
+        <!-- Completadas / pendientes -->
+        <div class="card">
+          <h3>Progreso</h3>
+          <div class="prog-bloque">
+            <h4>✅ Completadas</h4>
+            <div class="vacio" *ngIf="completadosDetalle.length === 0">Ninguna todavía.</div>
+            <span class="chip chip-ok" *ngFor="let n of completadosDetalle">{{ n.nombre }}</span>
+          </div>
+          <div class="prog-bloque">
+            <h4>⏳ Pendientes</h4>
+            <div class="vacio" *ngIf="pendientesDetalle.length === 0">Ninguna.</div>
+            <span class="chip chip-pend" *ngFor="let n of pendientesDetalle">{{ n.nombre }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Columna derecha: documentos del trámite según permiso del nodo -->
+      <div class="card">
+        <h3>Documentos del trámite</h3>
+        <app-documentos-panel
+          [tramiteId]="tramiteId"
+          [permisoForzado]="permisoNodoActual"
+          [politicaId]="instancia.politica_id"
+          [nodoId]="nodoSeleccionado?.id || null"
+          [nodoNombre]="nodoSeleccionado?.nombre || null"
+        ></app-documentos-panel>
+      </div>
+    </div>
+  </ng-container>
+</div>

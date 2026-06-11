@@ -46,6 +46,13 @@ const routes: Routes = [
   },
 
   {
+    path: 'ejecucion',
+    loadChildren: () => import('./pages/ejecucion/ejecucion.module').then(m => m.EjecucionModule),
+    canActivate: [AuthGuard],
+    data: { roles: ['admin', 'funcionario'] }
+  },
+
+  {
     path: 'politicas',
     loadChildren: () => import('./pages/politicas/politicas.module').then(m => m.PoliticasModule),
     canActivate: [AuthGuard],
@@ -55,6 +62,13 @@ const routes: Routes = [
   {
     path: 'formularios',
     loadChildren: () => import('./pages/formularios/formularios.module').then(m => m.FormulariosModule),
+    canActivate: [AuthGuard],
+    data: { roles: ['admin'] }
+  },
+
+  {
+    path: 'reportes',
+    loadChildren: () => import('./pages/reportes/reportes.module').then(m => m.ReportesModule),
     canActivate: [AuthGuard],
     data: { roles: ['admin'] }
   },

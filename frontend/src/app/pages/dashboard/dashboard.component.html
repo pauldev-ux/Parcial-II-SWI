@@ -6,7 +6,7 @@
       <p class="subtitle" *ngIf="usuarioActual">Bienvenido, {{ usuarioActual.nombre }}</p>
     </div>
     <div class="header-actions">
-      <button class="btn-refresh" (click)="cargarEstadisticas()" [disabled]="cargando" title="Actualizar">
+      <button class="btn-refresh" (click)="actualizar()" [disabled]="cargando" title="Actualizar">
         🔄
       </button>
     </div>
@@ -45,6 +45,89 @@
       <div class="kpi-label">Rechazados</div>
       <div class="kpi-trend">❌ Denegados</div>
     </div>
+  </div>
+
+  <!-- ===== Monitoreo Inteligente (ML / IA) ===== -->
+  <div class="ml-section">
+    <div class="ml-head">
+      <h2>🤖 Monitoreo inteligente</h2>
+      <span class="ml-modelo" *ngIf="ml">modelo: {{ ml.modelo }}</span>
+    </div>
+
+    <div *ngIf="mlCargando" class="ml-loading">Analizando trámites…</div>
+    <div *ngIf="mlError" class="alert alert-error">{{ mlError }}</div>
+
+    <ng-container *ngIf="ml && !mlCargando">
+      <!-- Resumen de riesgo -->
+      <div class="ml-cards">
+        <div class="ml-card" style="border-left-color:#e74c3c;">
+          <div class="ml-card-value">{{ ml.conteo_riesgo.alto }}</div>
+          <div class="ml-card-label">Riesgo alto</div>
+        </div>
+        <div class="ml-card" style="border-left-color:#f39c12;">
+          <div class="ml-card-value">{{ ml.conteo_riesgo.medio }}</div>
+          <div class="ml-card-label">Riesgo medio</div>
+        </div>
+        <div class="ml-card" style="border-left-color:#27ae60;">
+          <div class="ml-card-value">{{ ml.conteo_riesgo.bajo }}</div>
+          <div class="ml-card-label">Riesgo bajo</div>
+        </div>
+        <div class="ml-card" style="border-left-color:#9b59b6;">
+          <div class="ml-card-value">{{ ml.total_anomalias }}</div>
+          <div class="ml-card-label">Anomalías</div>
+        </div>
+      </div>
+
+      <div class="ml-grid">
+        <!-- Riesgo de demora -->
+        <div class="card">
+          <div class="card-header"><h2>Riesgo de demora</h2></div>
+          <div class="table-responsive" *ngIf="ml.riesgos.length > 0">
+            <table class="data-table">
+              <thead>
+                <tr><th>REFERENCIA</th><th>DEPARTAMENTO</th><th>RIESGO</th><th>FACTORES</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let r of ml.riesgos">
+                  <td><strong>{{ r.referencia }}</strong></td>
+                  <td>{{ r.departamento || '—' }}</td>
+                  <td>
+                    <span class="badge" [style.background-color]="colorNivel(r.nivel)">
+                      {{ r.nivel | titlecase }} ({{ (r.score * 100) | number:'1.0-0' }}%)
+                    </span>
+                  </td>
+                  <td class="ml-factores">{{ r.factores.join(' · ') }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="empty-state" *ngIf="ml.riesgos.length === 0"><p>Sin trámites en curso.</p></div>
+        </div>
+
+        <!-- Recomendaciones de prioridad -->
+        <div class="card">
+          <div class="card-header"><h2>Atender primero</h2></div>
+          <ol class="ml-ranking" *ngIf="ml.recomendaciones.length > 0">
+            <li *ngFor="let rec of ml.recomendaciones">
+              <span class="ml-rank-ref">{{ rec.referencia }}</span>
+              <span class="badge" [style.background-color]="colorNivel(rec.nivel)">{{ rec.nivel }}</span>
+              <span class="ml-rank-motivo">{{ rec.motivo }}</span>
+            </li>
+          </ol>
+          <div class="empty-state" *ngIf="ml.recomendaciones.length === 0"><p>Sin recomendaciones.</p></div>
+        </div>
+      </div>
+
+      <!-- Anomalías -->
+      <div class="card" *ngIf="ml.anomalias.length > 0">
+        <div class="card-header"><h2>⚠️ Anomalías detectadas</h2></div>
+        <div class="ml-anomalia" *ngFor="let a of ml.anomalias"
+             [style.border-left-color]="colorSeveridad(a.severidad)">
+          <span class="ml-anom-tipo" [style.background-color]="colorSeveridad(a.severidad)">{{ a.tipo }}</span>
+          {{ a.mensaje }}
+        </div>
+      </div>
+    </ng-container>
   </div>
 
   <!-- Content Section -->

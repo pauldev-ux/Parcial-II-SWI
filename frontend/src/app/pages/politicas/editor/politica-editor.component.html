@@ -36,6 +36,9 @@
     <button class="tool-btn" (click)="agregarNodo('inicio')">⬤ Inicio</button>
     <button class="tool-btn" (click)="agregarNodo('actividad')">▭ Actividad</button>
     <button class="tool-btn" (click)="agregarNodo('decision')">◆ Decisión</button>
+    <button class="tool-btn" (click)="agregarNodo('fork')">▤ Fork (paralelo)</button>
+    <button class="tool-btn" (click)="agregarNodo('join')">▥ Join (sincroniza)</button>
+    <button class="tool-btn" (click)="agregarNodo('merge')">◇ Merge</button>
     <button class="tool-btn" (click)="agregarNodo('fin')">◎ Fin</button>
     <span class="toolbar-sep"></span>
     <button
@@ -45,6 +48,10 @@
     >
       ➜ {{ modoConexion ? 'Conectando… (elige origen y destino)' : 'Conectar nodos' }}
     </button>
+    <span class="toolbar-sep"></span>
+    <button class="tool-btn" (click)="organizarEnCarriles()" title="Acomoda cada nodo en la calle de su departamento">
+      ⌗ Organizar en calles
+    </button>
   </div>
 
   <div class="editor-grid">
@@ -53,7 +60,7 @@
       <svg
         #canvas
         class="diagram-canvas"
-        viewBox="0 0 1100 640"
+        [attr.viewBox]="'0 0 ' + ANCHO_LIENZO + ' ' + altoLienzo"
         (mousemove)="moverArrastre($event)"
         (mouseup)="finalizarArrastre()"
         (mouseleave)="finalizarArrastre()"
@@ -66,6 +73,29 @@
             <path d="M0,0 L9,3 L0,6 Z" fill="#5a6b7b" />
           </marker>
         </defs>
+
+        <!-- Calles (swimlanes): una por departamento responsable -->
+        <g class="carriles">
+          <g *ngFor="let carril of carriles; trackBy: trackByCarril">
+            <rect class="carril-band" [class.alt]="carril.indice % 2 === 1"
+                  x="0" [attr.y]="carril.indice * ALTO_CARRIL"
+                  [attr.width]="ANCHO_LIENZO" [attr.height]="ALTO_CARRIL"></rect>
+            <rect class="carril-header"
+                  x="0" [attr.y]="carril.indice * ALTO_CARRIL"
+                  [attr.width]="MARGEN_IZQ" [attr.height]="ALTO_CARRIL"></rect>
+            <text class="carril-label"
+                  [attr.x]="MARGEN_IZQ / 2"
+                  [attr.y]="centroCarrilY(carril.indice)">
+              {{ carril.nombre.length > 18 ? (carril.nombre | slice:0:18) + '…' : carril.nombre }}
+            </text>
+            <line class="carril-sep"
+                  x1="0" [attr.y1]="(carril.indice + 1) * ALTO_CARRIL"
+                  [attr.x2]="ANCHO_LIENZO" [attr.y2]="(carril.indice + 1) * ALTO_CARRIL"></line>
+          </g>
+          <line class="carril-divisor"
+                [attr.x1]="MARGEN_IZQ" y1="0"
+                [attr.x2]="MARGEN_IZQ" [attr.y2]="altoLienzo"></line>
+        </g>
 
         <!-- Conexiones -->
         <g *ngFor="let c of conexiones; trackBy: trackByConexion">
@@ -117,8 +147,20 @@
                    [attr.points]="(n.x) + ',' + (n.y - 42) + ' ' + (n.x + 60) + ',' + (n.y) + ' ' + (n.x) + ',' + (n.y + 42) + ' ' + (n.x - 60) + ',' + (n.y)"
                    class="nodo-decision" />
 
-          <!-- Etiqueta del nodo -->
-          <text [attr.x]="n.x" [attr.y]="n.y + 4" class="nodo-texto">
+          <!-- MERGE (rombo de unión, más pequeño) -->
+          <polygon *ngIf="n.tipo_nodo === 'merge'"
+                   [attr.points]="(n.x) + ',' + (n.y - 30) + ' ' + (n.x + 44) + ',' + (n.y) + ' ' + (n.x) + ',' + (n.y + 30) + ' ' + (n.x - 44) + ',' + (n.y)"
+                   class="nodo-merge" />
+
+          <!-- FORK / JOIN (barra de sincronización) -->
+          <rect *ngIf="n.tipo_nodo === 'fork' || n.tipo_nodo === 'join'"
+                [attr.x]="n.x - 55" [attr.y]="n.y - 7"
+                width="110" height="14" rx="3" class="nodo-barra" />
+
+          <!-- Etiqueta del nodo (encima de la barra para fork/join) -->
+          <text [attr.x]="n.x"
+                [attr.y]="(n.tipo_nodo === 'fork' || n.tipo_nodo === 'join') ? n.y - 14 : n.y + 4"
+                class="nodo-texto">
             {{ n.nombre.length > 20 ? (n.nombre | slice:0:20) + '…' : n.nombre }}
           </text>
 
@@ -157,8 +199,9 @@
           </div>
 
           <div class="form-group">
-            <label>Departamento</label>
-            <select [(ngModel)]="seleccionNodo.departamento">
+            <label>Departamento (calle)</label>
+            <select [(ngModel)]="seleccionNodo.departamento"
+                    (ngModelChange)="onDepartamentoCambiado(seleccionNodo)">
               <option value="">— Sin asignar —</option>
               <option *ngFor="let d of departamentos" [value]="d.nombre">{{ d.nombre }}</option>
             </select>
@@ -169,6 +212,17 @@
             <select [(ngModel)]="seleccionNodo.tipo_flujo">
               <option *ngFor="let t of tiposFlujo" [value]="t">{{ t }}</option>
             </select>
+          </div>
+
+          <div class="form-group">
+            <label>Permiso documental (en este nodo)</label>
+            <select [(ngModel)]="seleccionNodo.permiso_documental">
+              <option value="SIN_ACCESO">Sin acceso</option>
+              <option value="SOLO_VER">Solo ver</option>
+              <option value="VER_MODIFICAR">Ver y modificar</option>
+              <option value="ACCESO_COMPLETO">Acceso completo</option>
+            </select>
+            <small class="hint-inline">Controla qué puede hacer el funcionario con los documentos del trámite mientras esta actividad está activa.</small>
           </div>
 
           <div class="form-group checkbox-group">

@@ -174,6 +174,42 @@
   color: #b45309;
 }
 
+.btn-docs {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.btn-exec {
+  background: #cffafe;
+  color: #0e7490;
+}
+
+/* Asignación de política por voz */
+.politica-voz {
+  background: #f3f8fd;
+  border: 1px dashed #b9d6f2;
+  border-radius: 8px;
+  padding: 12px;
+}
+.pv-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pv-texto { flex: 1; min-width: 220px; padding: 8px 10px; border: 1px solid #d0d7de; border-radius: 6px; }
+.btn-rec { background: #e74c3c; color: #fff; animation: pv-pulse 1.2s infinite; }
+@keyframes pv-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+.pv-err { color: #c0392b; font-size: 0.8rem; display: block; margin-top: 6px; }
+.pv-result { margin: 10px 0; padding: 8px 10px; background: #fff; border-radius: 6px; border: 1px solid #e1e8f0; }
+.pv-dictado { font-style: italic; color: #5a6b7b; font-size: 0.85rem; margin-bottom: 4px; }
+.pv-badge { font-size: 0.72rem; background: #eafaf1; color: #1e8449; padding: 2px 7px; border-radius: 999px; margin-left: 6px; }
+.pv-exp { color: #5a6b7b; font-size: 0.82rem; margin-top: 4px; }
+.pv-confirm { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.pv-confirm select { padding: 8px 10px; border: 1px solid #d0d7de; border-radius: 6px; max-width: 420px; }
+.pv-check { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
+
+.docs-row > td {
+  background: #fbfcfe;
+  padding: 16px;
+  border-bottom: 2px solid #e1e4e8;
+}
+
 .btn-sm {
   padding: 8px 12px;
   font-size: 13px;

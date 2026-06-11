@@ -29,3 +29,17 @@ class AsistenciaRespuestaSchema(BaseModel):
     validaciones: List[ValidacionSchema] = []
     recomendaciones: List[str] = []
     fuente: str = "local"
+
+
+class LlenarVozSchema(BaseModel):
+    """Texto dictado (voz→texto en el navegador) + esquema del formulario."""
+    texto: str = ""
+    formulario: Dict[str, Any] = {}
+    actividad: Dict[str, Any] = {}
+
+
+class LlenarVozRespuestaSchema(BaseModel):
+    """Valores mapeados del texto hablado a los campos del formulario."""
+    valores: Dict[str, Any] = {}
+    no_mapeado: List[str] = []
+    fuente: str = "local"

@@ -1,0 +1,42 @@
+.rep-container { padding: 24px; max-width: 1400px; margin: 0 auto; }
+.page-header h1 { margin: 0; font-size: 1.5rem; color: #2c3e50; }
+.subtitle { color: #7f8c8d; margin: 4px 0 16px; }
+
+.card { background: #fff; border: 1px solid #e1e4e8; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+.btn { padding: 9px 16px; border-radius: 8px; border: none; cursor: pointer; font-size: 0.9rem; font-weight: 500; }
+.btn-primary { background: #3498db; color: #fff; }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.alert-error { background: #fdecea; color: #c0392b; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; }
+
+.rep-input-row { display: flex; gap: 8px; align-items: center; }
+.rep-input { flex: 1; padding: 10px 12px; border: 1px solid #d0d7de; border-radius: 8px; font-size: 0.95rem; }
+.btn-voz { background: #ecf0f1; }
+.btn-voz.rec { background: #e74c3c; color: #fff; animation: rep-pulse 1.2s infinite; }
+@keyframes rep-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+.rep-voz-err { color: #c0392b; font-size: 0.82rem; margin-top: 6px; }
+
+.rep-ejemplos { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.rep-ejemplos-label { font-size: 0.8rem; color: #7f8c8d; }
+.rep-chip {
+  border: 1px solid #d0d7de; background: #f6f8fa; border-radius: 999px;
+  padding: 5px 12px; font-size: 0.78rem; cursor: pointer; color: #34495e;
+}
+.rep-chip:hover { background: #eef3f8; }
+
+.rep-resumen { margin-bottom: 14px; }
+.rep-resumen-top { font-size: 0.95rem; color: #2c3e50; }
+.rep-fuente, .rep-fecha { font-size: 0.78rem; color: #95a5a6; margin-left: 10px; }
+.rep-criterio { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.rep-criterio-label { font-size: 0.8rem; color: #7f8c8d; }
+.rep-filtro {
+  background: #eaf2fb; color: #2980b9; border-radius: 6px;
+  padding: 3px 9px; font-size: 0.78rem;
+}
+.rep-aviso { margin-top: 8px; background: #fff6e6; color: #b9770e; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; }
+
+.table-responsive { overflow-x: auto; }
+.rep-table { width: 100%; border-collapse: collapse; }
+.rep-table th, .rep-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #eef2f6; font-size: 0.88rem; }
+.rep-table th { font-size: 0.74rem; color: #7f8c8d; text-transform: uppercase; }
+.rep-riesgo { color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; text-transform: capitalize; }
+.rep-empty { color: #99a3ab; font-style: italic; padding: 16px; text-align: center; }

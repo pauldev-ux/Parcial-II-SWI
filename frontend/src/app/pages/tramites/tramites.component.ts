@@ -1,9 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, NgZone, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { TramiteService } from '../../services/tramite.service';
 import { DepartamentoService } from '../../services/departamento.service';
 import { UsuarioService } from '../../services/usuario.service';
-import { Tramite, Departamento, Usuario } from '../../models';
+import { PoliticaService } from '../../services/politica.service';
+import { WorkflowService } from '../../services/workflow.service';
+import { AsignacionPolitica, ChatbotService } from '../../services/chatbot.service';
+import { Tramite, Departamento, Usuario, PoliticaNegocio } from '../../models';
 
 @Component({
   selector: 'app-tramites',
@@ -32,6 +36,20 @@ export class TramitesComponent implements OnInit {
   rutaSeleccionada: string[] = [];
   departamentoDisponibleSeleccionado = '';
 
+  // Trámite cuyo panel documental está abierto (toggle por fila)
+  documentosAbiertoId: string | null = null;
+
+  // ===== Asignación de política por voz =====
+  politicas: PoliticaNegocio[] = [];
+  politicaAsignadaId: string | null = null;
+  asignacion: AsignacionPolitica | null = null;
+  escuchandoPol = false;
+  cargandoPol = false;
+  vozPolError: string | null = null;
+  iniciarAlCrear = false;
+  descripcionPolitica = '';
+  private recognitionPol: any = null;
+
   estados: Tramite['estado'][] = [
     'solicitado',
     'en_proceso',
@@ -50,9 +68,14 @@ export class TramitesComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
+    private router: Router,
+    private zone: NgZone,
     private tramiteService: TramiteService,
     private departamentoService: DepartamentoService,
-    private usuarioService: UsuarioService
+    private usuarioService: UsuarioService,
+    private politicaService: PoliticaService,
+    private workflowService: WorkflowService,
+    private chatbotService: ChatbotService
   ) {}
 
   ngOnInit(): void {
@@ -60,6 +83,14 @@ export class TramitesComponent implements OnInit {
     this.cargarDepartamentos();
     this.cargarClientes();
     this.cargarUsuarioActualDesdeServicio();
+    this.cargarPoliticas();
+  }
+
+  cargarPoliticas(): void {
+    this.politicaService.listarPoliticas().subscribe({
+      next: (data) => (this.politicas = (data || []).filter((p) => p.estado !== 'eliminada')),
+      error: () => (this.politicas = [])
+    });
   }
 
   inicializarFormulario(): void {
@@ -200,6 +231,7 @@ export class TramitesComponent implements OnInit {
     this.tramiteEditandoId = null;
     this.rutaSeleccionada = [];
     this.departamentoDisponibleSeleccionado = '';
+    this.resetAsignacion();
 
     this.formulario.reset({
       referencia: '',
@@ -218,6 +250,7 @@ export class TramitesComponent implements OnInit {
     this.mostrarFormulario = false;
     this.rutaSeleccionada = [];
     this.departamentoDisponibleSeleccionado = '';
+    this.resetAsignacion();
 
     this.formulario.reset({
       referencia: '',
@@ -321,7 +354,8 @@ export class TramitesComponent implements OnInit {
     const datos: Tramite = {
       ...datosFormulario,
       departamento: this.rutaSeleccionada[0],
-      ruta_departamentos: [...this.rutaSeleccionada]
+      ruta_departamentos: [...this.rutaSeleccionada],
+      politica_id: this.politicaAsignadaId
     };
 
     if (this.editando && this.tramiteEditandoId) {
@@ -339,11 +373,20 @@ export class TramitesComponent implements OnInit {
       });
     } else {
       this.tramiteService.crear(datos).subscribe({
-        next: () => {
+        next: (creado) => {
           this.exito = 'Trámite creado exitosamente';
           this.cargando = false;
+          const nuevoId = creado?.id || null;
+          const politicaId = this.politicaAsignadaId;
+          const iniciar = this.iniciarAlCrear && !!politicaId && !!nuevoId;
           this.cerrarFormulario();
           this.cargarTramites();
+          if (iniciar) {
+            this.workflowService.iniciar(politicaId as string, nuevoId as string).subscribe({
+              next: () => this.router.navigate(['/ejecucion', nuevoId]),
+              error: () => this.router.navigate(['/ejecucion', nuevoId])
+            });
+          }
         },
         error: (err) => {
           this.error = err?.error?.detail || 'Error al crear trámite';
@@ -518,6 +561,111 @@ export class TramitesComponent implements OnInit {
     }
 
     return 'Ninguno';
+  }
+
+  alternarDocumentos(tramite: Tramite): void {
+    if (!tramite.id) { return; }
+    this.documentosAbiertoId = this.documentosAbiertoId === tramite.id ? null : tramite.id;
+  }
+
+  ejecutar(tramite: Tramite): void {
+    if (!tramite.id) { return; }
+    this.router.navigate(['/ejecucion', tramite.id]);
+  }
+
+  // ===== Asignación de política por voz =====
+  dictarPolitica(): void {
+    if (this.escuchandoPol) { return; }
+    const w = window as any;
+    const SR = w.webkitSpeechRecognition || w.SpeechRecognition;
+    if (!SR) {
+      this.vozPolError = 'Tu navegador no soporta dictado por voz. Usa Chrome o Edge.';
+      return;
+    }
+    this.vozPolError = null;
+    const rec = new SR();
+    rec.lang = 'es-ES';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    this.recognitionPol = rec;
+    rec.onresult = (e: any) => {
+      const texto = e.results[0][0].transcript || '';
+      this.zone.run(() => this.asignarDesdeTexto(texto));
+    };
+    rec.onerror = (e: any) => this.zone.run(() => {
+      this.escuchandoPol = false;
+      this.vozPolError = 'No se pudo reconocer la voz' + (e?.error ? ` (${e.error})` : '') + '.';
+    });
+    rec.onend = () => this.zone.run(() => (this.escuchandoPol = false));
+    this.escuchandoPol = true;
+    rec.start();
+  }
+
+  detenerDictadoPol(): void {
+    if (this.recognitionPol) {
+      try { this.recognitionPol.stop(); } catch { /* noop */ }
+    }
+    this.escuchandoPol = false;
+  }
+
+  /** Permite también escribir la descripción (sin micrófono). */
+  asignarDesdeTexto(texto: string): void {
+    const t = (texto || '').trim();
+    if (!t) { return; }
+    this.descripcionPolitica = t;
+    this.cargandoPol = true;
+    this.vozPolError = null;
+    this.chatbotService.asignarPolitica(t).subscribe({
+      next: (res) => {
+        this.asignacion = res;
+        this.cargandoPol = false;
+        if (res.sugerida) {
+          this.aplicarPolitica(res.sugerida.politica_id, res.sugerida.ruta_departamentos);
+        }
+      },
+      error: () => {
+        this.cargandoPol = false;
+        this.vozPolError = 'No se pudo asignar la política.';
+      }
+    });
+  }
+
+  /** El usuario confirma/cambia la política manualmente desde el select. */
+  seleccionarPoliticaManual(politicaId: string): void {
+    const pol = this.politicas.find((p) => p.id === politicaId);
+    this.aplicarPolitica(politicaId, pol ? this.rutaDePolitica(pol) : []);
+  }
+
+  private aplicarPolitica(politicaId: string, ruta: string[]): void {
+    this.politicaAsignadaId = politicaId || null;
+    if (ruta && ruta.length > 0) {
+      this.rutaSeleccionada = [...ruta];
+      this.sincronizarRutaEnFormulario();
+    }
+  }
+
+  /** Deriva la ruta de departamentos de una política (orden de sus actividades). */
+  private rutaDePolitica(pol: PoliticaNegocio): string[] {
+    const nodos = (pol.nodos || [])
+      .filter((n) => n.tipo_nodo === 'actividad' && n.departamento)
+      .sort((a, b) => (a.orden || 0) - (b.orden || 0));
+    const ruta: string[] = [];
+    nodos.forEach((n) => { if (!ruta.includes(n.departamento)) { ruta.push(n.departamento); } });
+    return ruta.length ? ruta : [...(pol.departamentos || [])];
+  }
+
+  nombrePolitica(id: string | null): string {
+    const p = this.politicas.find((x) => x.id === id);
+    return p ? p.nombre : '';
+  }
+
+  private resetAsignacion(): void {
+    this.politicaAsignadaId = null;
+    this.asignacion = null;
+    this.vozPolError = null;
+    this.escuchandoPol = false;
+    this.iniciarAlCrear = false;
+    this.descripcionPolitica = '';
   }
 
   trackByTramite(_: number, tramite: Tramite): string {

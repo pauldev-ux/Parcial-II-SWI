@@ -3,6 +3,19 @@
     Este formulario no tiene componentes.
   </div>
 
+  <!-- Barra de llenado por voz -->
+  <div class="fr-voz" *ngIf="!soloLectura && componentesOrdenados.length > 0">
+    <button type="button" class="fr-voz-btn" [class.escuchando]="escuchando"
+            (click)="escuchando ? detenerDictado() : dictar()" [disabled]="cargandoVoz">
+      <span *ngIf="!escuchando && !cargandoVoz">🎤 Llenar por voz</span>
+      <span *ngIf="escuchando">🎙️ Escuchando… (clic para detener)</span>
+      <span *ngIf="cargandoVoz">⏳ Procesando…</span>
+    </button>
+    <span class="fr-voz-info" *ngIf="ultimoDictado">Dictado: “{{ ultimoDictado }}”</span>
+    <span class="fr-voz-ok" *ngIf="vozMensaje">{{ vozMensaje }}</span>
+    <span class="fr-voz-error" *ngIf="vozError">{{ vozError }}</span>
+  </div>
+
   <div class="fr-item" *ngFor="let c of componentesOrdenados; trackBy: trackByComponente">
 
     <!-- LABEL -->
@@ -38,6 +51,25 @@
       >
         {{ c.etiqueta || 'Botón' }}
       </button>
+    </div>
+
+    <!-- ARCHIVO / IMAGEN -->
+    <div class="fr-field" *ngIf="c.tipo === 'archivo'">
+      <label class="fr-field-label">
+        {{ c.etiqueta || 'Adjuntar archivo' }}
+        <span class="fr-required" *ngIf="c.requerido">*</span>
+      </label>
+      <input
+        type="file"
+        class="fr-file"
+        multiple
+        [disabled]="soloLectura"
+        [accept]="c.propiedades?.['accept'] || ''"
+        (change)="onArchivosSeleccionados(c, $event)"
+      />
+      <ul class="fr-file-list" *ngIf="archivosDe(c).length">
+        <li *ngFor="let f of archivosDe(c)">📎 {{ f.name }}</li>
+      </ul>
     </div>
 
     <!-- GRID / TABLA -->
@@ -121,6 +153,10 @@
         </ul>
       </div>
     </div>
+  </div>
+
+  <div class="fr-errores" *ngIf="erroresEnvio.length > 0">
+    ⚠️ Faltan campos obligatorios: {{ erroresEnvio.join(', ') }}
   </div>
 
   <div class="fr-submit" *ngIf="mostrarEnviar && !soloLectura && componentesOrdenados.length > 0">

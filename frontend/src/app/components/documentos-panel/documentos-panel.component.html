@@ -1,0 +1,67 @@
+<div class="docs-panel">
+  <!-- Permiso vigente (según el nodo actual del workflow) -->
+  <div class="docs-permiso" *ngIf="contexto">
+    <span class="docs-permiso-badge" [attr.data-permiso]="permiso">{{ permiso }}</span>
+    <span class="docs-permiso-info" *ngIf="contexto.tiene_workflow">
+      Nodo actual: <strong>{{ contexto.nodo_nombre || contexto.nodo_id || '—' }}</strong>
+    </span>
+    <span class="docs-permiso-info" *ngIf="!contexto.tiene_workflow">
+      Sin workflow asociado (acceso completo por defecto)
+    </span>
+  </div>
+
+  <div class="alert alert-error" *ngIf="error">{{ error }}</div>
+  <div class="alert alert-ok" *ngIf="mensaje">{{ mensaje }}</div>
+
+  <!-- Sin acceso -->
+  <div class="docs-vacio" *ngIf="contexto && !puedeVer()">
+    🔒 Este nodo no tiene acceso a los documentos del trámite.
+  </div>
+
+  <ng-container *ngIf="puedeVer()">
+    <!-- Subir -->
+    <div class="docs-subir" *ngIf="puedeSubir()">
+      <label class="btn-file">
+        {{ subiendo ? 'Subiendo…' : '⬆️ Subir documento' }}
+        <input type="file" hidden [disabled]="subiendo" (change)="onSubir($event)" />
+      </label>
+      <span class="docs-hint">PDF, Word, imágenes u otros archivos.</span>
+    </div>
+
+    <div class="loading" *ngIf="cargando">Cargando documentos...</div>
+
+    <!-- Lista -->
+    <table class="docs-tabla" *ngIf="!cargando && documentos.length > 0">
+      <thead>
+        <tr>
+          <th>Documento</th>
+          <th>Tamaño</th>
+          <th>Versión</th>
+          <th>Subido por</th>
+          <th class="docs-acciones-col">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let doc of documentos; trackBy: trackByDoc">
+          <td>{{ iconoPorTipo(doc.mime_type) }} {{ doc.nombre_original }}</td>
+          <td>{{ tamanoLegible(doc) }}</td>
+          <td>v{{ doc.version }}</td>
+          <td>{{ doc.subido_por || '—' }}</td>
+          <td class="docs-acciones">
+            <button class="docs-btn" (click)="descargar(doc)" title="Ver/Descargar">⬇️</button>
+            <label class="docs-btn" *ngIf="puedeModificar()" title="Modificar (nueva versión)">
+              ✏️
+              <input type="file" hidden (change)="onModificar(doc, $event)" />
+            </label>
+            <button class="docs-btn docs-danger" *ngIf="puedeEliminar()"
+                    (click)="eliminar(doc)" title="Eliminar">🗑️</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="docs-vacio" *ngIf="!cargando && documentos.length === 0">
+      Aún no hay documentos en este trámite.
+    </div>
+  </ng-container>
+</div>

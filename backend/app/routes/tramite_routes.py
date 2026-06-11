@@ -28,9 +28,10 @@ async def crear_tramite(
             departamento=tramite.departamento,
             ruta_departamentos=tramite.ruta_departamentos,
             prioridad=tramite.prioridad,
-            usuario_asignado=tramite.usuario_asignado
+            usuario_asignado=tramite.usuario_asignado,
+            politica_id=tramite.politica_id
         )
-        
+
         return {
             "id": str(nuevo_tramite["_id"]),
             "referencia": nuevo_tramite["referencia"],
@@ -41,6 +42,7 @@ async def crear_tramite(
             "estado": nuevo_tramite["estado"],
             "prioridad": nuevo_tramite["prioridad"],
             "usuario_asignado": nuevo_tramite["usuario_asignado"],
+            "politica_id": nuevo_tramite.get("politica_id"),
             "fecha_creacion": nuevo_tramite["fecha_creacion"],
             "fecha_actualizacion": nuevo_tramite["fecha_actualizacion"]
         }
@@ -69,6 +71,7 @@ async def listar_tramites(
             "estado": t["estado"],
             "prioridad": t["prioridad"],
             "usuario_asignado": t["usuario_asignado"],
+            "politica_id": t.get("politica_id"),
             "fecha_creacion": t["fecha_creacion"],
             "fecha_actualizacion": t["fecha_actualizacion"]
         }
@@ -95,6 +98,7 @@ async def obtener_tramite(
         "estado": tramite["estado"],
         "prioridad": tramite["prioridad"],
         "usuario_asignado": tramite["usuario_asignado"],
+        "politica_id": tramite.get("politica_id"),
         "fecha_creacion": tramite["fecha_creacion"],
         "fecha_actualizacion": tramite["fecha_actualizacion"]
     }
@@ -124,6 +128,7 @@ async def actualizar_tramite(
             "estado": tramite_actualizado["estado"],
             "prioridad": tramite_actualizado["prioridad"],
             "usuario_asignado": tramite_actualizado["usuario_asignado"],
+            "politica_id": tramite_actualizado.get("politica_id"),
             "fecha_creacion": tramite_actualizado["fecha_creacion"],
             "fecha_actualizacion": tramite_actualizado["fecha_actualizacion"]
         }
@@ -193,6 +198,7 @@ async def listar_por_cliente(
             "estado": t["estado"],
             "prioridad": t["prioridad"],
             "usuario_asignado": t["usuario_asignado"],
+            "politica_id": t.get("politica_id"),
             "fecha_creacion": t["fecha_creacion"],
             "fecha_actualizacion": t["fecha_actualizacion"]
         }
@@ -219,6 +225,7 @@ async def obtener_por_referencia(
         "estado": tramite["estado"],
         "prioridad": tramite["prioridad"],
         "usuario_asignado": tramite["usuario_asignado"],
+        "politica_id": tramite.get("politica_id"),
         "fecha_creacion": tramite["fecha_creacion"],
         "fecha_actualizacion": tramite["fecha_actualizacion"]
     }
@@ -284,6 +291,7 @@ async def listar_por_departamento(
             "estado": t["estado"],
             "prioridad": t["prioridad"],
             "usuario_asignado": t["usuario_asignado"],
+            "politica_id": t.get("politica_id"),
             "fecha_creacion": t["fecha_creacion"],
             "fecha_actualizacion": t["fecha_actualizacion"]
         }

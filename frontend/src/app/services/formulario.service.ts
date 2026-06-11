@@ -2,12 +2,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Formulario } from '../models';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class FormularioService {
-  private apiUrl = 'http://localhost:8000/api/v1/formularios';
+  private apiUrl = `${environment.apiUrl}/formularios`;
 
   constructor(private http: HttpClient) {}
 

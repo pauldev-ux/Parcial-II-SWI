@@ -7,12 +7,13 @@ import {
   ResumenMetricas,
   TiempoActividad
 } from '../models';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class MetricasService {
-  private apiUrl = 'http://localhost:8000/api/v1/metricas';
+  private apiUrl = `${environment.apiUrl}/metricas`;
 
   constructor(private http: HttpClient) {}
 

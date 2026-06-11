@@ -61,6 +61,10 @@ export class AppComponent implements OnInit {
     return this.usuarioActual?.rol === 'admin';
   }
 
+  puedeVerReportes(): boolean {
+    return this.usuarioActual?.rol === 'admin';
+  }
+
   puedeVerMonitor(): boolean {
     return this.usuarioActual?.rol === 'admin' || this.usuarioActual?.rol === 'funcionario';
   }

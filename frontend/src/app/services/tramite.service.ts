@@ -2,12 +2,13 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Tramite } from '../models';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class TramiteService {
-  private apiUrl = 'http://localhost:8000/api/v1/tramites';
+  private apiUrl = `${environment.apiUrl}/tramites`;
 
   constructor(private http: HttpClient) {}
 

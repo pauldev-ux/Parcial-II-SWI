@@ -14,6 +14,9 @@ class TipoNodoEnum(str, Enum):
     FIN = "fin"
     ACTIVIDAD = "actividad"
     DECISION = "decision"
+    FORK = "fork"      # bifurcación paralela (abre ramas simultáneas)
+    JOIN = "join"      # sincronización (espera a todas las ramas)
+    MERGE = "merge"    # unión simple de ramas alternativas
 
 class EstadoPoliticaEnum(str, Enum):
     BORRADOR = "borrador"
@@ -33,6 +36,8 @@ class NodoSchema(BaseModel):
     requiere_formulario: bool = True
     # Identificador del formulario dinámico asociado a la actividad (opcional)
     formulario_id: Optional[str] = None
+    # Permiso documental que otorga el nodo (SIN_ACCESO, SOLO_VER, VER_MODIFICAR, ACCESO_COMPLETO)
+    permiso_documental: Optional[str] = "ACCESO_COMPLETO"
     # Posición del nodo en el lienzo del diseñador visual
     x: float = 0
     y: float = 0
@@ -70,8 +75,8 @@ class PoliticaNegocioSchema(BaseModel):
     estado: EstadoPoliticaEnum
     creado_por: str
     colaboradores: List[str] = []
-    fecha_creacion: Optional[dict] = None
-    fecha_actualizacion: Optional[dict] = None
+    fecha_creacion: Optional[Any] = None
+    fecha_actualizacion: Optional[Any] = None
     
     class Config:
         json_schema_extra = {

@@ -3,12 +3,13 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, BehaviorSubject } from 'rxjs';
 import { tap, map } from 'rxjs/operators';
 import { Usuario, TokenResponse } from '../models';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class UsuarioService {
-  private apiUrl = 'http://localhost:8000/api/v1/usuarios';
+  private apiUrl = `${environment.apiUrl}/usuarios`;
   private usuarioActual = new BehaviorSubject<Usuario | null>(null);
   private tokenActual = new BehaviorSubject<string>('');
 

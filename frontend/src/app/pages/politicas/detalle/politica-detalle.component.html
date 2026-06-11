@@ -17,13 +17,28 @@
     <!-- Diagrama (solo lectura) -->
     <div class="card">
       <h3>Diagrama de actividades</h3>
-      <svg class="diagram-readonly" viewBox="0 0 1100 640">
+      <svg class="diagram-readonly" [attr.viewBox]="'0 0 ' + ANCHO_LIENZO + ' ' + altoLienzo">
         <defs>
           <marker id="arrow-ro" markerWidth="10" markerHeight="10" refX="9" refY="3"
                   orient="auto" markerUnits="strokeWidth">
             <path d="M0,0 L9,3 L0,6 Z" fill="#5a6b7b" />
           </marker>
         </defs>
+
+        <!-- Calles (swimlanes) -->
+        <g class="carriles" *ngIf="mostrarCarriles">
+          <g *ngFor="let carril of carriles; trackBy: trackByCarril">
+            <rect class="carril-band" x="0" [attr.y]="carril.y"
+                  [attr.width]="ANCHO_LIENZO" [attr.height]="carril.alto"></rect>
+            <rect class="carril-header" x="0" [attr.y]="carril.y"
+                  [attr.width]="MARGEN_IZQ" [attr.height]="carril.alto"></rect>
+            <text class="carril-label" [attr.x]="MARGEN_IZQ / 2" [attr.y]="carril.centroY">
+              {{ carril.nombre.length > 18 ? (carril.nombre | slice:0:18) + '…' : carril.nombre }}
+            </text>
+          </g>
+          <line class="carril-divisor" [attr.x1]="MARGEN_IZQ" y1="0"
+                [attr.x2]="MARGEN_IZQ" [attr.y2]="altoLienzo"></line>
+        </g>
 
         <g *ngFor="let c of conexiones; trackBy: trackByConexion">
           <line
@@ -50,7 +65,14 @@
           <polygon *ngIf="n.tipo_nodo === 'decision'"
                    [attr.points]="(n.x) + ',' + (n.y - 42) + ' ' + (n.x + 60) + ',' + (n.y) + ' ' + (n.x) + ',' + (n.y + 42) + ' ' + (n.x - 60) + ',' + (n.y)"
                    class="nodo-decision" />
-          <text [attr.x]="n.x" [attr.y]="n.y + 4" class="nodo-texto">
+          <polygon *ngIf="n.tipo_nodo === 'merge'"
+                   [attr.points]="(n.x) + ',' + (n.y - 30) + ' ' + (n.x + 44) + ',' + (n.y) + ' ' + (n.x) + ',' + (n.y + 30) + ' ' + (n.x - 44) + ',' + (n.y)"
+                   class="nodo-merge" />
+          <rect *ngIf="n.tipo_nodo === 'fork' || n.tipo_nodo === 'join'"
+                [attr.x]="n.x - 55" [attr.y]="n.y - 7" width="110" height="14" rx="3" class="nodo-barra" />
+          <text [attr.x]="n.x"
+                [attr.y]="(n.tipo_nodo === 'fork' || n.tipo_nodo === 'join') ? n.y - 14 : n.y + 4"
+                class="nodo-texto">
             {{ n.nombre.length > 20 ? (n.nombre | slice:0:20) + '…' : n.nombre }}
           </text>
         </g>
@@ -105,8 +127,24 @@
         (enviar)="onEnviarFormulario($event)"
       ></app-form-renderer>
 
-      <div class="captura" *ngIf="datosCapturados">
-        <h4>✓ Datos capturados</h4>
+      <div class="loading" *ngIf="guardandoRespuesta">Guardando actividad...</div>
+      <div class="alert alert-error" *ngIf="errorGuardado">{{ errorGuardado }}</div>
+
+      <div class="captura" *ngIf="respuestaGuardada">
+        <h4>✓ Actividad guardada (id: {{ respuestaGuardada.id }})</h4>
+        <pre>{{ respuestaGuardada.datos | json }}</pre>
+        <div class="adjuntos" *ngIf="respuestaGuardada.adjuntos?.length">
+          <h5>Adjuntos</h5>
+          <ul>
+            <li *ngFor="let ad of respuestaGuardada.adjuntos">
+              📎 <a [href]="respuestaService.urlAdjunto(respuestaGuardada.id, ad.id)" target="_blank">{{ ad.nombre_original }}</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="captura" *ngIf="datosCapturados && !respuestaGuardada && !guardandoRespuesta && !errorGuardado">
+        <h4>Datos capturados</h4>
         <pre>{{ datosCapturados | json }}</pre>
       </div>
     </div>

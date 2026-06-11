@@ -15,6 +15,9 @@ class TipoNodo(str, Enum):
     FIN = "fin"
     ACTIVIDAD = "actividad"
     DECISION = "decision"
+    FORK = "fork"      # bifurcación paralela
+    JOIN = "join"      # sincronización de ramas paralelas
+    MERGE = "merge"    # unión de ramas alternativas
 
 class EstadoPolitica(str, Enum):
     """Estados de una política de negocio"""
@@ -36,6 +39,7 @@ class Nodo:
         tipo_flujo: TipoFlujo = TipoFlujo.LINEAL,
         requiere_formulario: bool = True,
         formulario_id: str = None,
+        permiso_documental: str = "ACCESO_COMPLETO",
         x: float = 0,
         y: float = 0,
         orden: int = 0
@@ -48,6 +52,7 @@ class Nodo:
         self.tipo_flujo = tipo_flujo
         self.requiere_formulario = requiere_formulario
         self.formulario_id = formulario_id
+        self.permiso_documental = permiso_documental
         self.x = x
         self.y = y
         self.orden = orden

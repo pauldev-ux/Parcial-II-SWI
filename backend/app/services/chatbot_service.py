@@ -69,6 +69,70 @@ class ChatbotService:
 
         return borrador
 
+    async def asignar_politica(self, texto: str) -> Dict[str, Any]:
+        """Sugiere la política de negocio que mejor encaja con la descripción.
+
+        Lee TODAS las políticas existentes (no asume ninguna fija), las rankea
+        con IA/heurística y deriva la ruta de departamentos de la mejor opción.
+        """
+        texto = (texto or "").strip()
+        if not texto:
+            raise ValueError("La descripción no puede estar vacía.")
+
+        cursor = self.db["politicas_negocio"].find({"estado": {"$ne": "eliminada"}})
+        politicas = await cursor.to_list(length=None)
+
+        if not politicas:
+            return {"texto": texto, "sugerida": None, "ranking": [], "politicas": [],
+                    "mensaje": "No hay políticas de negocio registradas."}
+
+        resumenes = []
+        indexado = {}
+        for p in politicas:
+            pid = str(p["_id"])
+            indexado[pid] = p
+            actividades = [n.get("nombre", "") for n in (p.get("nodos") or [])
+                           if n.get("tipo_nodo") == "actividad"]
+            resumenes.append({
+                "id": pid,
+                "nombre": p.get("nombre", ""),
+                "descripcion": p.get("descripcion", ""),
+                "departamentos": p.get("departamentos", []) or [],
+                "actividades": actividades,
+            })
+
+        ranking = await self.ai_service.rankear_politicas(texto, resumenes)
+        # Enriquecer cada entrada del ranking con la ruta de departamentos
+        for item in ranking:
+            pol = indexado.get(item["politica_id"])
+            item["ruta_departamentos"] = self._ruta_de_politica(pol) if pol else []
+
+        sugerida = ranking[0] if ranking else None
+        fuente = sugerida.get("fuente") if sugerida else "local"
+        return {
+            "texto": texto,
+            "fuente": fuente,
+            "sugerida": sugerida,
+            "ranking": ranking,
+            "politicas": [{"id": r["id"], "nombre": r["nombre"]} for r in resumenes],
+        }
+
+    def _ruta_de_politica(self, politica: Dict[str, Any]) -> List[str]:
+        """Departamentos en orden de las actividades de la política."""
+        nodos = sorted(
+            [n for n in (politica.get("nodos") or [])
+             if n.get("tipo_nodo") == "actividad" and n.get("departamento")],
+            key=lambda n: n.get("orden", 0),
+        )
+        ruta: List[str] = []
+        for n in nodos:
+            dep = n["departamento"]
+            if dep not in ruta:
+                ruta.append(dep)
+        if not ruta:
+            ruta = list(politica.get("departamentos", []) or [])
+        return ruta
+
     async def confirmar_creacion(self, borrador: Dict[str, Any]) -> Dict[str, Any]:
         borrador = self._normalizar_borrador(borrador)
 
